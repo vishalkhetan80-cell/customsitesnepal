@@ -4,9 +4,10 @@ import { PhoneCall, Heart, Send, Globe, Mail, ShieldCheck, Sparkles } from 'luci
 interface FooterProps {
   onSelectDemo: (demoKey: string) => void;
   onGoToBuilder: () => void;
+  onOpenAdminLogin?: () => void;
 }
 
-export const Footer: React.FC<FooterProps> = ({ onSelectDemo, onGoToBuilder }) => {
+export const Footer: React.FC<FooterProps> = ({ onSelectDemo, onGoToBuilder, onOpenAdminLogin }) => {
   return (
     <footer className="bg-slate-950 border-t border-white/10 text-slate-400 py-12 sm:py-16">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -123,9 +124,20 @@ export const Footer: React.FC<FooterProps> = ({ onSelectDemo, onGoToBuilder }) =
 
         <div className="pt-8 border-t border-white/10 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs">
           <p>© {new Date().getFullYear()} Customsitesnepal. All rights reserved.</p>
-          <p className="flex items-center gap-1">
-            Made with <Heart className="w-3.5 h-3.5 text-rose-500 fill-rose-500" /> in Nepal for the world.
-          </p>
+          <div className="flex items-center gap-4">
+            {onOpenAdminLogin && (
+              <button
+                onClick={onOpenAdminLogin}
+                className="hover:text-rose-400 transition-colors flex items-center gap-1 cursor-pointer"
+                title="Customsitesnepal Owner & Staff Login"
+              >
+                <span>🔒 Owner Portal</span>
+              </button>
+            )}
+            <p className="flex items-center gap-1">
+              Made with <Heart className="w-3.5 h-3.5 text-rose-500 fill-rose-500" /> in Nepal for the world.
+            </p>
+          </div>
         </div>
       </div>
     </footer>

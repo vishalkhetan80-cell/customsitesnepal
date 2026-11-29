@@ -11,6 +11,7 @@ import { LiveSitePreview } from './components/LiveSitePreview';
 import { DomainModal } from './components/DomainModal';
 import { PinterestModal } from './components/PinterestModal';
 import { InquiryModal } from './components/InquiryModal';
+import { AdminPinModal } from './components/AdminPinModal';
 import { Sparkles, AlertCircle, ArrowLeft } from 'lucide-react';
 
 // Helper to synthesize a fresh site from a slug so "Website Not Found" NEVER occurs
@@ -108,6 +109,7 @@ export const App: React.FC = () => {
   const [isDomainModalOpen, setIsDomainModalOpen] = useState(false);
   const [isPinterestModalOpen, setIsPinterestModalOpen] = useState(false);
   const [isInquiryModalOpen, setIsInquiryModalOpen] = useState(false);
+  const [isAdminPinModalOpen, setIsAdminPinModalOpen] = useState(false);
 
   // Helper to extract target route from query string, pathname, or hash
   const extractUrlRoute = () => {
@@ -163,8 +165,16 @@ export const App: React.FC = () => {
     const applySite = (site: SiteData) => {
       setCurrentSite(site);
       if (route.mode === 'edit') {
-        setIsAdminMode(true);
-        setView('builder');
+        const isSessionAuthed = typeof window !== 'undefined' && sessionStorage.getItem('csn_admin_session') === 'true';
+        if (isSessionAuthed) {
+          setIsAdminMode(true);
+          setView('builder');
+        } else {
+          // Require Owner PIN: Keep admin privileges locked until correct secret PIN is verified
+          setIsAdminMode(false);
+          setIsAdminPinModalOpen(true);
+          setView('builder');
+        }
       } else {
         setView('preview');
       }
@@ -341,6 +351,7 @@ export const App: React.FC = () => {
         <Footer
           onSelectDemo={handleSelectDemo}
           onGoToBuilder={() => { setView('builder'); window.scrollTo({ top: 0, behavior: 'smooth' }); }}
+          onOpenAdminLogin={() => setIsAdminPinModalOpen(true)}
         />
       )}
 
@@ -364,6 +375,17 @@ export const App: React.FC = () => {
       <InquiryModal
         isOpen={isInquiryModalOpen}
         onClose={() => setIsInquiryModalOpen(false)}
+      />
+
+      {/* Admin Owner PIN Security Gate Modal */}
+      <AdminPinModal
+        isOpen={isAdminPinModalOpen}
+        onClose={() => setIsAdminPinModalOpen(false)}
+        onSuccess={() => {
+          setIsAdminMode(true);
+          setView('builder');
+        }}
+        targetSlug={currentSite.slug}
       />
     </div>
   );

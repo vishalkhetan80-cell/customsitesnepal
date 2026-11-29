@@ -653,11 +653,11 @@ export const LiveSitePreview: React.FC<LiveSitePreviewProps> = ({
                   className="bg-white p-3.5 pb-6 rounded-2xl shadow-2xl transition-all duration-300 hover:scale-105 hover:z-20 cursor-pointer transform group"
                   style={{ transform: `rotate(${photo.rotation || 0}deg)` }}
                 >
-                  <div className="aspect-[4/3] w-full overflow-hidden rounded-xl bg-slate-200 shadow-inner">
+                  <div className="w-full h-64 sm:h-72 md:h-80 overflow-hidden rounded-xl bg-slate-100/90 flex items-center justify-center p-1.5 shadow-inner">
                     <img
                       src={photo.url}
                       alt={photo.caption}
-                      className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-110"
+                      className="w-full h-full object-contain transition-transform duration-300 group-hover:scale-[1.02]"
                       loading="lazy"
                     />
                   </div>

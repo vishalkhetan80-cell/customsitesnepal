@@ -21,6 +21,7 @@ export const MusicPlayer: React.FC<MusicPlayerProps> = ({
   const [isMuted, setIsMuted] = useState(false);
   const [isExpanded, setIsExpanded] = useState(false);
   const audioRef = useRef<HTMLAudioElement | null>(null);
+  const iframeRef = useRef<HTMLIFrameElement | null>(null);
 
   // Audio synthesize fallback generator for preset music with auto-play on load
   useEffect(() => {
@@ -48,15 +49,14 @@ export const MusicPlayer: React.FC<MusicPlayerProps> = ({
       audio.loop = true;
       audioRef.current = audio;
 
-      // Autoplay: attempt immediate playback, with seamless one-touch fallback if browser autoplay policy delays audio
+      // Autoplay: attempt immediate playback, with seamless one-touch fallback on screen touch or scroll
       const attemptPlay = () => {
         audio.play()
           .then(() => {
             setIsPlaying(true);
           })
           .catch(() => {
-            // Browser strict autoplay policy blocked initial audio without prior user gesture.
-            // As soon as user touches or scrolls anywhere on the screen, start audio immediately!
+            // As soon as user touches or scrolls anywhere on screen, play audio immediately
             const startOnInteraction = () => {
               if (audioRef.current) {
                 audioRef.current.play()
@@ -88,6 +88,29 @@ export const MusicPlayer: React.FC<MusicPlayerProps> = ({
         audio.pause();
         audioRef.current = null;
       };
+    } else if (type === 'youtube' && autoPlay) {
+      // Seamless autoplay for YouTube videos: trigger on load and on first touch/scroll
+      const playYouTube = () => {
+        if (iframeRef.current && iframeRef.current.contentWindow) {
+          iframeRef.current.contentWindow.postMessage('{"event":"command","func":"playVideo","args":""}', '*');
+          setIsPlaying(true);
+        }
+      };
+
+      // Attempt immediate play
+      setTimeout(playYouTube, 1000);
+
+      window.addEventListener('click', playYouTube, { passive: true, once: true });
+      window.addEventListener('touchstart', playYouTube, { passive: true, once: true });
+      window.addEventListener('scroll', playYouTube, { passive: true, once: true });
+      window.addEventListener('keydown', playYouTube, { passive: true, once: true });
+
+      return () => {
+        window.removeEventListener('click', playYouTube);
+        window.removeEventListener('touchstart', playYouTube);
+        window.removeEventListener('scroll', playYouTube);
+        window.removeEventListener('keydown', playYouTube);
+      };
     }
   }, [type, url, autoPlay]);
 
@@ -98,6 +121,14 @@ export const MusicPlayer: React.FC<MusicPlayerProps> = ({
         setIsPlaying(false);
       } else {
         audioRef.current.play().then(() => setIsPlaying(true)).catch(() => {});
+      }
+    } else if (type === 'youtube' && iframeRef.current && iframeRef.current.contentWindow) {
+      if (isPlaying) {
+        iframeRef.current.contentWindow.postMessage('{"event":"command","func":"pauseVideo","args":""}', '*');
+        setIsPlaying(false);
+      } else {
+        iframeRef.current.contentWindow.postMessage('{"event":"command","func":"playVideo","args":""}', '*');
+        setIsPlaying(true);
       }
     } else {
       setIsPlaying(!isPlaying);
@@ -136,12 +167,30 @@ export const MusicPlayer: React.FC<MusicPlayerProps> = ({
     } else if (rawUrl.includes('youtu.be/')) {
       videoId = rawUrl.split('youtu.be/')[1].split('?')[0];
     }
-    const autoPlayParam = autoPlay || isPlaying ? 1 : 0;
-    return `https://www.youtube.com/embed/${videoId}?autoplay=${autoPlayParam}&loop=1&enablejsapi=1`;
+    const origin = typeof window !== 'undefined' ? window.location.origin : '';
+    return `https://www.youtube.com/embed/${videoId}?autoplay=1&enablejsapi=1&loop=1&playlist=${videoId}&playsinline=1&origin=${origin}`;
   };
 
   return (
     <div className="fixed bottom-6 right-6 z-40 select-none">
+      {/* Background YouTube Audio Stream (Always mounted so song plays immediately on website open) */}
+      {type === 'youtube' && !isExpanded && (
+        <div className="fixed -bottom-96 -right-96 w-1 h-1 opacity-0 pointer-events-none overflow-hidden">
+          <iframe
+            ref={iframeRef}
+            src={getYouTubeEmbedUrl(url)}
+            width="100%"
+            height="100%"
+            title="Background Audio Player"
+            frameBorder="0"
+            allow="autoplay; encrypted-media"
+            onLoad={() => {
+              iframeRef.current?.contentWindow?.postMessage('{"event":"command","func":"playVideo","args":""}', '*');
+            }}
+          />
+        </div>
+      )}
+
       {/* Expanded Spotify / YouTube Player View */}
       {isExpanded && (
         <div className="mb-3 w-80 md:w-96 bg-slate-900/95 border border-white/15 backdrop-blur-xl rounded-2xl p-4 shadow-2xl transition-all">
@@ -172,6 +221,7 @@ export const MusicPlayer: React.FC<MusicPlayerProps> = ({
             ) : type === 'youtube' ? (
               <div className="rounded-xl overflow-hidden aspect-video shadow-inner">
                 <iframe
+                  ref={iframeRef}
                   src={getYouTubeEmbedUrl(url)}
                   width="100%"
                   height="100%"
@@ -179,6 +229,9 @@ export const MusicPlayer: React.FC<MusicPlayerProps> = ({
                   frameBorder="0"
                   allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
                   allowFullScreen
+                  onLoad={() => {
+                    iframeRef.current?.contentWindow?.postMessage('{"event":"command","func":"playVideo","args":""}', '*');
+                  }}
                 />
               </div>
             ) : (

@@ -34,6 +34,7 @@ import {
   Download,
   Copy,
   Share2,
+  ShieldCheck,
   X
 } from 'lucide-react';
 import { SiteData, OccasionType, ThemeConfig, PhotoItem, TimelineEvent, MusicSourceType } from '../types';
@@ -675,31 +676,6 @@ export const BuilderStudio: React.FC<BuilderStudioProps> = ({
             <span>Import Pinterest Theme</span>
           </button>
 
-          <button
-            onClick={handleOpenDomainModal}
-            className="px-4 py-2 rounded-xl bg-gradient-to-r from-indigo-600/30 to-purple-600/30 text-indigo-300 border border-indigo-500/40 hover:bg-indigo-600/40 text-xs font-bold flex items-center gap-2 transition-all shadow-sm cursor-pointer"
-            title="Get Direct Preview Link & QR Code"
-          >
-            <QrCode className="w-4 h-4 text-indigo-400" />
-            <span>📱 Direct Link & QR</span>
-          </button>
-
-          <button
-            onClick={handleSaveToSupabase}
-            disabled={isSavingCloud}
-            className="px-4 py-2 rounded-xl bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 hover:bg-emerald-500/30 text-xs font-semibold flex items-center gap-2 transition-all shadow-sm cursor-pointer"
-            title="Save to Supabase Database"
-          >
-            {isSavingCloud ? (
-              <span className="animate-spin">⏳</span>
-            ) : saveCloudSuccess ? (
-              <CheckCircle2 className="w-4 h-4 text-emerald-400" />
-            ) : (
-              <Database className="w-4 h-4 text-emerald-400" />
-            )}
-            <span>{isSavingCloud ? 'Saving...' : saveCloudSuccess ? 'Saved in Supabase!' : 'Save to Supabase'}</span>
-          </button>
-
           {/* Launch Live Preview: ALWAYS available so customer can see exactly how it looks before payment! */}
           <button
             onClick={handleLaunchPreview}
@@ -712,33 +688,36 @@ export const BuilderStudio: React.FC<BuilderStudioProps> = ({
         </div>
       </div>
 
-      {/* Occasion Quick Presets Bar */}
+      {/* Occasion Quick Presets Bar: Displayed in 2 Columns with Full Words (No Truncation) */}
       <div className="mb-8">
         <label className="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-3">
           1. Select Occasion Presets (Auto-Configures Theme, Story, Slug & Domain)
         </label>
-        <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-2.5">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-3.5">
           {[
-            { id: 'birthday', label: 'Birthday 🎂', icon: '🎉' },
-            { id: 'anniversary', label: 'Anniversary 💍', icon: '🥂' },
-            { id: 'valentines', label: "Valentine's ❤️", icon: '🌹' },
-            { id: 'sorry', label: 'Apology / Sorry 🥺', icon: '🕊️' },
-            { id: 'proposal', label: 'Proposal 💎', icon: '💍' },
-            { id: 'congratulations', label: 'Congratulations 🏆', icon: '🍾' },
-            { id: 'graduation', label: 'Graduation 🎓', icon: '🎓' },
-            { id: 'others', label: 'Others / Custom ✨', icon: '✨' },
+            { id: 'birthday', label: 'Birthday 🎂', icon: '🎉', desc: 'Party balloons, birthday cake & candle blowout' },
+            { id: 'anniversary', label: 'Anniversary 💍', icon: '🥂', desc: 'Milestone timeline, champagne toast & love letter' },
+            { id: 'valentines', label: "Valentine's ❤️", icon: '🌹', desc: 'Sealed wax envelope, hearts & secret scratchcard' },
+            { id: 'sorry', label: 'Apology / Sorry 🥺', icon: '🕊️', desc: 'Forgiveness score slider, rain aesthetic & peace notes' },
+            { id: 'proposal', label: 'Proposal 💎', icon: '💍', desc: 'Velvet ring box reveal, fireworks & Ed Sheeran songs' },
+            { id: 'congratulations', label: 'Congratulations 🏆', icon: '🍾', desc: 'Celebrate victory, promotions, trophies & achievements' },
+            { id: 'graduation', label: 'Graduation 🎓', icon: '🎓', desc: 'Convocation party, honors list & cap toss celebration' },
+            { id: 'others', label: 'Others / Custom ✨', icon: '✨', desc: 'Design your own custom celebration or family event' },
           ].map((item) => (
             <button
               key={item.id}
               onClick={() => loadOccasionTemplate(item.id as OccasionType)}
-              className={`p-3 rounded-2xl border text-left flex items-center space-x-2 transition-all cursor-pointer ${
+              className={`p-3.5 sm:p-4 rounded-2xl border text-left flex items-center space-x-3 transition-all cursor-pointer ${
                 site.occasion === item.id
-                  ? 'bg-rose-600/20 border-rose-500 text-white shadow-md shadow-rose-600/20 scale-[1.02]'
-                  : 'bg-slate-900/60 border-white/10 text-slate-300 hover:border-white/20 hover:text-white'
+                  ? 'bg-rose-600/20 border-rose-500 text-white shadow-lg shadow-rose-600/20 scale-[1.01]'
+                  : 'bg-slate-900/70 border-white/10 text-slate-300 hover:border-white/20 hover:text-white'
               }`}
             >
-              <span className="text-xl shrink-0">{item.icon}</span>
-              <span className="text-xs font-bold leading-tight truncate">{item.label}</span>
+              <span className="text-2xl shrink-0">{item.icon}</span>
+              <div className="min-w-0 flex-1">
+                <span className="text-sm font-bold text-white block leading-tight">{item.label}</span>
+                <span className="text-[11px] text-slate-400 block mt-0.5 leading-snug">{item.desc}</span>
+              </div>
             </button>
           ))}
         </div>
@@ -1563,8 +1542,8 @@ export const BuilderStudio: React.FC<BuilderStudioProps> = ({
               <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
                 {site.photos.map((photo) => (
                   <div key={photo.id} className="bg-slate-950 rounded-2xl border border-white/10 p-3 relative group shadow-lg">
-                    <div className="aspect-[4/3] rounded-xl overflow-hidden bg-slate-900 mb-2">
-                      <img src={photo.url} alt={photo.caption} className="w-full h-full object-cover" />
+                    <div className="w-full h-52 rounded-xl overflow-hidden bg-slate-900/90 mb-2 flex items-center justify-center p-1">
+                      <img src={photo.url} alt={photo.caption} className="w-full h-full object-contain" />
                     </div>
                     <p className="text-xs text-slate-300 font-medium truncate font-cursive text-sm">{photo.caption}</p>
                     <button
@@ -1684,6 +1663,27 @@ export const BuilderStudio: React.FC<BuilderStudioProps> = ({
             {isAdminMode ? (
               /* --- ADMIN / OWNER WORKSPACE VIEW --- */
               <div className="space-y-6">
+                {/* Owner PIN Security Notice */}
+                <div className="flex flex-wrap items-center justify-between text-xs text-slate-300 bg-slate-900/80 px-4 py-2.5 rounded-2xl border border-rose-500/20 gap-2">
+                  <div className="flex items-center gap-2">
+                    <ShieldCheck className="w-4 h-4 text-rose-400" />
+                    <span>Owner PIN Protection: <strong className="text-white">Active (Default: 9866)</strong></span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const newPin = prompt('Set your new Custom Owner PIN (minimum 4 digits):', localStorage.getItem('csn_custom_pin') || '9866');
+                      if (newPin && newPin.trim().length >= 4) {
+                        localStorage.setItem('csn_custom_pin', newPin.trim());
+                        alert(`✅ New Owner PIN saved successfully: ${newPin.trim()}`);
+                      }
+                    }}
+                    className="text-xs text-rose-400 hover:text-rose-300 font-bold hover:underline cursor-pointer"
+                  >
+                    Change Secret PIN
+                  </button>
+                </div>
+
                 {/* Section 1: Direct Preview Link & QR Code (Admin Full Access) */}
                 <div className="bg-slate-950 p-5 rounded-2xl border border-emerald-500/30 space-y-4 shadow-lg">
                   <div className="flex flex-wrap items-center justify-between gap-2">
