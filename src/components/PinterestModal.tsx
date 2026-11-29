@@ -16,6 +16,8 @@ export const PinterestModal: React.FC<PinterestModalProps> = ({
 }) => {
   const [pinterestUrl, setPinterestUrl] = useState('');
   const [selectedPresetIndex, setSelectedPresetIndex] = useState<number | null>(null);
+  const [isExtracting, setIsExtracting] = useState(false);
+  const [successMsg, setSuccessMsg] = useState('');
 
   if (!isOpen) return null;
 
@@ -23,9 +25,19 @@ export const PinterestModal: React.FC<PinterestModalProps> = ({
     e.preventDefault();
     if (!pinterestUrl.trim()) return;
 
-    const theme = extractPinterestTheme(pinterestUrl);
-    onApplyTheme(theme);
-    onClose();
+    setIsExtracting(true);
+    setSuccessMsg('');
+
+    setTimeout(() => {
+      const theme = extractPinterestTheme(pinterestUrl);
+      onApplyTheme(theme);
+      setIsExtracting(false);
+      setSuccessMsg(`"${theme.name}" aesthetic extracted & applied successfully! ✨`);
+      setTimeout(() => {
+        onClose();
+        setSuccessMsg('');
+      }, 1000);
+    }, 400);
   };
 
   const handleSelectPreset = (idx: number) => {
@@ -47,14 +59,18 @@ export const PinterestModal: React.FC<PinterestModalProps> = ({
       badge: 'Pinterest Moodboard',
       effects: {
         flyingHearts: true,
-        flyingBalloons: false,
+        flyingBalloons: true,
         confettiOnLoad: true,
         sparkles: true,
         envelopeUnwrap: true
       }
     };
     onApplyTheme(theme);
-    onClose();
+    setSuccessMsg(`"${preset.name}" applied successfully! ✨`);
+    setTimeout(() => {
+      onClose();
+      setSuccessMsg('');
+    }, 700);
   };
 
   return (
@@ -98,12 +114,28 @@ export const PinterestModal: React.FC<PinterestModalProps> = ({
             />
             <button
               type="submit"
-              className="px-5 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-semibold text-xs flex items-center justify-center gap-2 transition-all shadow-md shadow-rose-600/30 shrink-0"
+              disabled={isExtracting}
+              className="px-5 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-500 disabled:opacity-50 text-white font-semibold text-xs flex items-center justify-center gap-2 transition-all shadow-md shadow-rose-600/30 shrink-0 cursor-pointer"
             >
-              <Sparkles className="w-4 h-4" />
-              <span>Extract & Apply</span>
+              {isExtracting ? (
+                <>
+                  <span className="animate-spin">⏳</span>
+                  <span>Extracting Theme...</span>
+                </>
+              ) : (
+                <>
+                  <Sparkles className="w-4 h-4" />
+                  <span>Extract & Apply</span>
+                </>
+              )}
             </button>
           </div>
+          {successMsg && (
+            <div className="p-3 bg-emerald-500/20 border border-emerald-500/40 rounded-xl text-emerald-300 text-xs font-semibold flex items-center gap-2 animate-fadeIn">
+              <Check className="w-4 h-4 text-emerald-400" />
+              <span>{successMsg}</span>
+            </div>
+          )}
           <p className="text-[11px] text-slate-400">
             Our visual analyzer extracts dominant hex codes, background lighting, font pairings, and particle effects.
           </p>

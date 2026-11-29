@@ -51,3 +51,14 @@
 .animate-sway {
   animation: sway 3s ease-in-out infinite alternate;
 }
+
+/* 30-35% enhanced font scaling for elegant script and festive themes */
+.font-cursive {
+  font-size: 1.32em;
+  line-height: 1.5;
+  letter-spacing: 0.02em;
+}
+
+.font-serif {
+  letter-spacing: -0.01em;
+}

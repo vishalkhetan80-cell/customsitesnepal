@@ -594,8 +594,26 @@ export const BuilderStudio: React.FC<BuilderStudioProps> = ({
           </span>
         </div>
 
+        {/* Pinterest Theme Active Banner */}
+        {site.themeId.startsWith('pinterest-') && (
+          <div className="mb-4 p-3.5 rounded-2xl bg-pink-500/15 border border-pink-500/40 flex flex-wrap items-center justify-between gap-2 text-xs animate-fadeIn">
+            <div className="flex items-center gap-2">
+              <Sparkles className="w-4 h-4 text-pink-400 shrink-0" />
+              <span className="text-pink-100 font-semibold">
+                Pinterest Theme Active: "{site.themeConfig.name}" ({site.themeConfig.tagline})
+              </span>
+            </div>
+            <span className="font-mono text-[10px] text-pink-300 bg-pink-500/20 px-2.5 py-0.5 rounded-full border border-pink-500/30">
+              ✨ Applied to Site
+            </span>
+          </div>
+        )}
+
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-          {DEFAULT_THEMES.map((theme) => {
+          {(!DEFAULT_THEMES.some(t => t.id === site.themeConfig.id)
+            ? [site.themeConfig, ...DEFAULT_THEMES]
+            : DEFAULT_THEMES
+          ).map((theme) => {
             const isSelected = site.themeId === theme.id;
             return (
               <div
@@ -686,8 +704,8 @@ export const BuilderStudio: React.FC<BuilderStudioProps> = ({
             { id: 'chapters', label: 'Chapter Milestones ⏳', icon: Clock },
             { id: 'photos', label: 'Photo Gallery 📸', icon: ImageIcon },
             { id: 'music', label: 'Music & Audio', icon: Music },
-            { id: 'domain', label: 'Custom Domain', icon: Globe },
             { id: 'vueEngine', label: 'Vue 3 Live Engine', icon: Sparkles },
+            { id: 'domain', label: 'Custom Domain', icon: Globe },
           ].map((tab) => {
             const Icon = tab.icon;
             const active = activeTab === tab.id;
@@ -706,6 +724,16 @@ export const BuilderStudio: React.FC<BuilderStudioProps> = ({
               </button>
             );
           })}
+
+          {/* Live Preview Button Added Directly After Custom Domain */}
+          <button
+            onClick={onPreview}
+            className="flex items-center space-x-2 px-4 py-2.5 rounded-xl text-xs font-bold whitespace-nowrap bg-gradient-to-r from-rose-500 to-pink-600 hover:from-rose-600 hover:to-pink-700 text-white shadow-md shadow-rose-500/25 transition-all transform hover:scale-105 active:scale-95 ml-2 cursor-pointer"
+            title="Launch Full Live Preview"
+          >
+            <Eye className="w-4 h-4" />
+            <span>Live Preview 👁️</span>
+          </button>
         </div>
 
         {/* Tab 1: Basics - Recipient, Titles, AND Live Auto-Generated Slug/Domain */}

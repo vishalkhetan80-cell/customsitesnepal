@@ -15,34 +15,73 @@ export const MusicPlayer: React.FC<MusicPlayerProps> = ({
   url,
   title,
   artist,
-  autoPlay = false,
+  autoPlay = true,
 }) => {
   const [isPlaying, setIsPlaying] = useState(false);
   const [isMuted, setIsMuted] = useState(false);
   const [isExpanded, setIsExpanded] = useState(false);
   const audioRef = useRef<HTMLAudioElement | null>(null);
 
-  // Audio synthesize fallback generator for preset music
+  // Audio synthesize fallback generator for preset music with auto-play on load
   useEffect(() => {
     if (type === 'preset' || type === 'custom_audio') {
-      // Create high quality ambient background loop
       const audio = new Audio();
-      // Safe, royalty-free soft ambient instrumental tracks
-      if (url === 'romantic-strings') {
-        audio.src = 'https://cdn.pixabay.com/download/audio/2022/05/16/audio_c97693514a.mp3?filename=romantic-piano-112199.mp3';
-      } else if (url === 'gentle-rain-acoustic') {
-        audio.src = 'https://cdn.pixabay.com/download/audio/2022/01/18/audio_d0a13f69d2.mp3?filename=acoustic-guitars-ambient-11885.mp3';
+      
+      // Reliable royalty-free audio tracks that play seamlessly across all devices
+      if (url.includes('rain') || url.includes('sorry')) {
+        audio.src = 'https://assets.mixkit.co/music/preview/mixkit-serene-view-443.mp3';
+      } else if (
+        url.includes('romantic') || 
+        url.includes('valentine') || 
+        url.includes('anniversary') || 
+        url.includes('proposal')
+      ) {
+        audio.src = 'https://assets.mixkit.co/music/preview/mixkit-romantic-moment-1143.mp3';
+      } else if (url.includes('graduation') || url.includes('congratulations')) {
+        audio.src = 'https://assets.mixkit.co/music/preview/mixkit-inspiring-cinematic-ambient-1162.mp3';
+      } else if (url.startsWith('http')) {
+        audio.src = url;
       } else {
-        audio.src = 'https://cdn.pixabay.com/download/audio/2022/10/14/audio_9939f792cb.mp3?filename=happy-birthday-party-124037.mp3';
+        audio.src = 'https://assets.mixkit.co/music/preview/mixkit-celebration-happiness-guitar-14.mp3';
       }
+
       audio.loop = true;
       audioRef.current = audio;
 
+      // Autoplay: attempt immediate playback, with seamless one-touch fallback if browser autoplay policy delays audio
+      const attemptPlay = () => {
+        audio.play()
+          .then(() => {
+            setIsPlaying(true);
+          })
+          .catch(() => {
+            // Browser strict autoplay policy blocked initial audio without prior user gesture.
+            // As soon as user touches or scrolls anywhere on the screen, start audio immediately!
+            const startOnInteraction = () => {
+              if (audioRef.current) {
+                audioRef.current.play()
+                  .then(() => setIsPlaying(true))
+                  .catch(() => {});
+              }
+              cleanup();
+            };
+
+            const cleanup = () => {
+              window.removeEventListener('click', startOnInteraction);
+              window.removeEventListener('touchstart', startOnInteraction);
+              window.removeEventListener('scroll', startOnInteraction);
+              window.removeEventListener('keydown', startOnInteraction);
+            };
+
+            window.addEventListener('click', startOnInteraction, { passive: true, once: true });
+            window.addEventListener('touchstart', startOnInteraction, { passive: true, once: true });
+            window.addEventListener('scroll', startOnInteraction, { passive: true, once: true });
+            window.addEventListener('keydown', startOnInteraction, { passive: true, once: true });
+          });
+      };
+
       if (autoPlay) {
-        audio.play().then(() => setIsPlaying(true)).catch(() => {
-          // Autoplay policy might require user gesture
-          setIsPlaying(false);
-        });
+        attemptPlay();
       }
 
       return () => {
@@ -89,7 +128,7 @@ export const MusicPlayer: React.FC<MusicPlayerProps> = ({
     return 'https://open.spotify.com/embed/track/0VjIjW4GlUZAMYd2vXMi3b?utm_source=generator&theme=0';
   };
 
-  // Convert YouTube URL to embed
+  // Convert YouTube URL to embed with autoplay support
   const getYouTubeEmbedUrl = (rawUrl: string) => {
     let videoId = 'rtOvBOTyX00';
     if (rawUrl.includes('v=')) {
@@ -97,7 +136,8 @@ export const MusicPlayer: React.FC<MusicPlayerProps> = ({
     } else if (rawUrl.includes('youtu.be/')) {
       videoId = rawUrl.split('youtu.be/')[1].split('?')[0];
     }
-    return `https://www.youtube.com/embed/${videoId}?autoplay=${isPlaying ? 1 : 0}&loop=1`;
+    const autoPlayParam = autoPlay || isPlaying ? 1 : 0;
+    return `https://www.youtube.com/embed/${videoId}?autoplay=${autoPlayParam}&loop=1&enablejsapi=1`;
   };
 
   return (

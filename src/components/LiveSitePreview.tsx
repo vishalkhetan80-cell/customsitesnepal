@@ -168,7 +168,7 @@ export const LiveSitePreview: React.FC<LiveSitePreviewProps> = ({
         url={site.musicUrl}
         title={site.musicTitle}
         artist={site.musicArtist}
-        autoPlay={site.autoPlayAudio}
+        autoPlay={site.autoPlayAudio !== false}
       />
 
       {/* Top Navigation & Status Bar */}
@@ -236,45 +236,45 @@ export const LiveSitePreview: React.FC<LiveSitePreviewProps> = ({
       {/* Main Content Container */}
       <main className="max-w-4xl mx-auto px-4 py-10 md:py-16 space-y-12">
         {/* Hero Section */}
-        <div className="text-center space-y-5 relative">
-          <div className="inline-flex items-center space-x-2 px-4 py-1 rounded-full border border-white/20 bg-white/10 backdrop-blur-md text-xs font-semibold tracking-wider uppercase text-rose-200 shadow-lg">
-            <Sparkles className="w-3.5 h-3.5 text-yellow-300 animate-spin" />
+        <div className="text-center space-y-6 relative">
+          <div className="inline-flex items-center space-x-2 px-5 py-1.5 rounded-full border border-white/20 bg-white/10 backdrop-blur-md text-sm sm:text-base font-semibold tracking-wider uppercase text-rose-200 shadow-lg">
+            <Sparkles className="w-4 h-4 text-yellow-300 animate-spin" />
             <span>Specially Created for {site.recipientName}</span>
           </div>
 
-          <h1 className="text-4xl sm:text-5xl md:text-6xl font-extrabold tracking-tight text-transparent bg-clip-text bg-gradient-to-r from-white via-rose-100 to-amber-200 leading-tight">
+          <h1 className="text-5xl sm:text-6xl md:text-7xl font-black tracking-tight text-transparent bg-clip-text bg-gradient-to-r from-white via-rose-100 to-amber-200 leading-tight">
             {site.headline}
           </h1>
 
-          <p className="text-base sm:text-lg md:text-xl text-slate-300 max-w-2xl mx-auto font-light leading-relaxed">
+          <p className="text-xl sm:text-2xl md:text-3xl text-slate-200 max-w-2xl mx-auto font-light leading-relaxed">
             {site.subheadline}
           </p>
 
-          <p className="text-xs uppercase tracking-widest text-slate-400 font-mono">
+          <p className="text-sm sm:text-base uppercase tracking-widest text-slate-400 font-mono">
             With endless love from <span className="text-white font-bold">{site.senderName}</span>
           </p>
         </div>
 
         {/* Countdown / Milestone Timer Card */}
         {site.enableCountDown && site.eventDate && (
-          <div className="bg-white/5 border border-white/15 backdrop-blur-xl rounded-3xl p-6 shadow-2xl text-center max-w-xl mx-auto">
-            <div className="flex items-center justify-center space-x-2 text-xs font-semibold text-rose-300 uppercase tracking-widest mb-4">
-              <Clock className="w-4 h-4" />
+          <div className="bg-white/5 border border-white/15 backdrop-blur-xl rounded-3xl p-6 sm:p-8 shadow-2xl text-center max-w-2xl mx-auto">
+            <div className="flex items-center justify-center space-x-2 text-sm font-semibold text-rose-300 uppercase tracking-widest mb-4">
+              <Clock className="w-5 h-5" />
               <span>Occasion Date: {new Date(site.eventDate).toLocaleDateString(undefined, { month: 'long', day: 'numeric', year: 'numeric' })}</span>
             </div>
 
-            <div className="grid grid-cols-4 gap-2 sm:gap-4">
+            <div className="grid grid-cols-4 gap-3 sm:gap-5">
               {[
                 { label: 'Days', val: timeLeft.days },
                 { label: 'Hours', val: timeLeft.hours },
                 { label: 'Minutes', val: timeLeft.minutes },
                 { label: 'Seconds', val: timeLeft.seconds },
               ].map((item, idx) => (
-                <div key={idx} className="bg-black/30 rounded-2xl p-3 border border-white/5">
-                  <div className="text-2xl sm:text-3xl font-bold font-mono text-white">
+                <div key={idx} className="bg-black/30 rounded-2xl p-4 border border-white/5">
+                  <div className="text-3xl sm:text-4xl md:text-5xl font-black font-mono text-white">
                     {String(item.val).padStart(2, '0')}
                   </div>
-                  <div className="text-[10px] sm:text-xs text-slate-400 font-sans tracking-wide uppercase mt-1">
+                  <div className="text-xs sm:text-sm text-slate-300 font-sans tracking-wide uppercase mt-1 font-bold">
                     {item.label}
                   </div>
                 </div>
@@ -285,30 +285,34 @@ export const LiveSitePreview: React.FC<LiveSitePreviewProps> = ({
 
         {/* Interactive Occasion Special: Birthday Cake Candle Blowout */}
         {site.occasion === 'birthday' && (
-          <div className="bg-gradient-to-br from-amber-500/10 via-rose-500/10 to-purple-500/10 border border-white/15 backdrop-blur-xl rounded-3xl p-8 text-center max-w-lg mx-auto shadow-2xl">
-            <h3 className="text-xl font-bold text-white mb-2">Make a Birthday Wish! 🎂</h3>
-            <p className="text-xs text-slate-300 mb-6">Tap the candle to blow it out and make your secret wish come true!</p>
+          <div className="bg-gradient-to-br from-amber-500/10 via-rose-500/10 to-purple-500/10 border border-white/15 backdrop-blur-xl rounded-3xl p-8 sm:p-10 text-center max-w-xl mx-auto shadow-2xl">
+            <h3 className="text-3xl sm:text-4xl md:text-5xl font-extrabold text-white mb-3 tracking-wide">
+              Make a Birthday Wish! 🎂
+            </h3>
+            <p className="text-base sm:text-xl text-slate-200 mb-8 font-medium">
+              Tap the candle to blow it out and make your secret wish come true!
+            </p>
 
             <div className="relative inline-block cursor-pointer select-none py-4" onClick={handleBlowCandles}>
-              <div className="text-7xl transition-transform hover:scale-105 active:scale-95">
+              <div className="text-8xl sm:text-9xl transition-transform hover:scale-105 active:scale-95">
                 {candlesBlown ? '🎂' : '🎂'}
               </div>
 
               {!candlesBlown ? (
                 <div className="absolute top-2 left-1/2 -translate-x-1/2 flex items-center justify-center">
-                  <Flame className="w-7 h-7 text-amber-400 animate-bounce drop-shadow-[0_0_12px_rgba(251,191,36,0.9)]" />
+                  <Flame className="w-9 h-9 text-amber-400 animate-bounce drop-shadow-[0_0_16px_rgba(251,191,36,0.95)]" />
                 </div>
               ) : (
-                <div className="absolute -top-3 left-1/2 -translate-x-1/2 text-xs font-bold text-amber-300 bg-black/60 px-3 py-1 rounded-full border border-amber-400/40">
+                <div className="absolute -top-3 left-1/2 -translate-x-1/2 text-sm font-bold text-amber-300 bg-black/70 px-4 py-1.5 rounded-full border border-amber-400/50 shadow-lg">
                   ✨ Wish Made! ✨
                 </div>
               )}
             </div>
 
-            <div className="mt-4">
+            <div className="mt-6">
               <button
                 onClick={handleBlowCandles}
-                className="px-4 py-2 rounded-full text-xs font-semibold bg-amber-500 hover:bg-amber-400 text-slate-950 shadow-lg shadow-amber-500/30 transition-all"
+                className="px-6 py-3 rounded-full text-sm sm:text-base font-bold bg-amber-500 hover:bg-amber-400 text-slate-950 shadow-lg shadow-amber-500/30 transition-all cursor-pointer"
               >
                 {candlesBlown ? 'Wish Released to the Stars ✨' : 'Click to Blow Candle 🕯️'}
               </button>
@@ -318,12 +322,12 @@ export const LiveSitePreview: React.FC<LiveSitePreviewProps> = ({
 
         {/* Interactive Occasion Special: Heartfelt Apology ("Sorry") Forgiveness Slider */}
         {site.occasion === 'sorry' && (
-          <div className="bg-indigo-950/40 border border-indigo-400/20 backdrop-blur-xl rounded-3xl p-6 md:p-8 text-center max-w-xl mx-auto shadow-2xl space-y-4">
+          <div className="bg-indigo-950/40 border border-indigo-400/20 backdrop-blur-xl rounded-3xl p-6 md:p-10 text-center max-w-xl mx-auto shadow-2xl space-y-5">
             <div className="inline-flex p-3 rounded-full bg-indigo-500/20 text-indigo-300 mb-2">
               🕊️
             </div>
-            <h3 className="text-xl font-bold text-white">How Angry Are You Right Now? 🥺</h3>
-            <p className="text-xs text-slate-300">Slide to tell Bikash how much you're ready to forgive him:</p>
+            <h3 className="text-2xl sm:text-4xl font-extrabold text-white">How Angry Are You Right Now? 🥺</h3>
+            <p className="text-base sm:text-lg text-slate-200">Slide to tell {site.senderName} how much you're ready to forgive:</p>
 
             <div className="py-4">
               <input
@@ -332,17 +336,17 @@ export const LiveSitePreview: React.FC<LiveSitePreviewProps> = ({
                 max="100"
                 value={forgivenessLevel}
                 onChange={(e) => setForgivenessLevel(Number(e.target.value))}
-                className="w-full accent-indigo-400 cursor-pointer h-2 bg-slate-800 rounded-lg"
+                className="w-full accent-indigo-400 cursor-pointer h-3 bg-slate-800 rounded-lg"
               />
-              <div className="flex justify-between text-[11px] text-slate-400 mt-2 font-mono">
+              <div className="flex justify-between text-xs sm:text-sm text-slate-300 mt-2 font-mono font-medium">
                 <span>0% Still Pouty 😤</span>
                 <span>50% Warming Up ☕</span>
                 <span>100% Forgiven with Hugs! 🤗</span>
               </div>
             </div>
 
-            <div className="p-4 rounded-2xl bg-black/30 border border-white/5">
-              <span className="text-sm font-semibold text-indigo-300">
+            <div className="p-5 rounded-2xl bg-black/40 border border-white/10">
+              <span className="text-base sm:text-xl font-semibold text-indigo-200">
                 {forgivenessLevel < 30 && "I understand you're still upset, I will wait patiently for your smile."}
                 {forgivenessLevel >= 30 && forgivenessLevel < 75 && "Getting closer... How about that cheesecake we love? 🍰"}
                 {forgivenessLevel >= 75 && "Thank you for having such a big, beautiful heart! I love you so much! ❤️"}
@@ -353,11 +357,11 @@ export const LiveSitePreview: React.FC<LiveSitePreviewProps> = ({
 
         {/* Interactive Occasion Special: Velvet Ring Box for Proposal */}
         {site.occasion === 'proposal' && (
-          <div className="bg-gradient-to-br from-sky-950/60 to-violet-950/60 border border-sky-400/30 backdrop-blur-2xl rounded-3xl p-8 text-center max-w-lg mx-auto shadow-2xl">
-            <h3 className="text-2xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-sky-200 to-pink-200 mb-3">
+          <div className="bg-gradient-to-br from-sky-950/60 to-violet-950/60 border border-sky-400/30 backdrop-blur-2xl rounded-3xl p-8 sm:p-10 text-center max-w-xl mx-auto shadow-2xl">
+            <h3 className="text-3xl sm:text-5xl font-extrabold text-transparent bg-clip-text bg-gradient-to-r from-sky-200 to-pink-200 mb-3">
               Open the Velvet Box 💎
             </h3>
-            <p className="text-xs text-slate-300 mb-6">Click to unbox what belongs to you forever</p>
+            <p className="text-base sm:text-xl text-slate-200 mb-6 font-medium">Click to unbox what belongs to you forever</p>
 
             <div
               onClick={() => {
@@ -368,13 +372,13 @@ export const LiveSitePreview: React.FC<LiveSitePreviewProps> = ({
               }}
               className="cursor-pointer inline-block transform transition-transform hover:scale-105 active:scale-95"
             >
-              <div className="w-28 h-28 mx-auto rounded-3xl bg-gradient-to-tr from-rose-950 via-red-900 to-rose-700 border-2 border-amber-400/60 shadow-2xl flex items-center justify-center relative">
+              <div className="w-32 h-32 mx-auto rounded-3xl bg-gradient-to-tr from-rose-950 via-red-900 to-rose-700 border-2 border-amber-400/60 shadow-2xl flex items-center justify-center relative">
                 {ringBoxOpen ? (
-                  <div className="text-5xl animate-pulse">💍</div>
+                  <div className="text-6xl animate-pulse">💍</div>
                 ) : (
-                  <div className="text-5xl">🎁</div>
+                  <div className="text-6xl">🎁</div>
                 )}
-                <div className="absolute -bottom-2 px-2 py-0.5 rounded-full bg-amber-400 text-slate-950 text-[10px] font-bold">
+                <div className="absolute -bottom-2 px-3 py-1 rounded-full bg-amber-400 text-slate-950 text-xs font-bold">
                   {ringBoxOpen ? 'Opened' : 'Click to Open'}
                 </div>
               </div>
@@ -382,24 +386,24 @@ export const LiveSitePreview: React.FC<LiveSitePreviewProps> = ({
 
             {ringBoxOpen && (
               <div className="mt-8 space-y-4 animate-fadeIn">
-                <p className="text-xl font-bold text-white">{site.recipientName || 'My Love'}, will you make me the happiest person alive?</p>
+                <p className="text-2xl sm:text-4xl font-extrabold text-white">{site.recipientName || 'My Love'}, will you make me the happiest person alive?</p>
                 <div className="flex items-center justify-center gap-4">
                   <button
                     onClick={handleProposalYes}
-                    className="px-6 py-2.5 rounded-xl bg-gradient-to-r from-rose-500 to-pink-600 hover:from-rose-400 hover:to-pink-500 text-white font-bold text-sm shadow-xl shadow-rose-500/30 transition-all transform hover:scale-105"
+                    className="px-8 py-3.5 rounded-xl bg-gradient-to-r from-rose-500 to-pink-600 hover:from-rose-400 hover:to-pink-500 text-white font-bold text-base sm:text-lg shadow-xl shadow-rose-500/30 transition-all transform hover:scale-105 cursor-pointer"
                   >
                     YES! A MILLION TIMES YES! 💍✨
                   </button>
                   <button
                     onClick={handleProposalYes}
-                    className="px-4 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-slate-300 text-sm font-semibold transition-all"
+                    className="px-6 py-3.5 rounded-xl bg-white/10 hover:bg-white/20 text-slate-200 text-base font-semibold transition-all cursor-pointer"
                   >
                     Yes (Of Course!) 😉
                   </button>
                 </div>
 
                 {proposalAnswer && (
-                  <div className="p-3 bg-emerald-500/20 border border-emerald-500/40 rounded-xl text-emerald-300 text-xs font-semibold">
+                  <div className="p-4 bg-emerald-500/20 border border-emerald-500/40 rounded-xl text-emerald-200 text-sm sm:text-base font-bold">
                     🎉 It is official! The wedding bells are ringing! ❤️🥂
                   </div>
                 )}
@@ -410,11 +414,11 @@ export const LiveSitePreview: React.FC<LiveSitePreviewProps> = ({
 
         {/* Interactive Occasion Special: Graduation Cap Toss */}
         {site.occasion === 'graduation' && (
-          <div className="bg-gradient-to-br from-blue-950/60 via-slate-950 to-indigo-950/60 border border-blue-400/30 backdrop-blur-2xl rounded-3xl p-8 text-center max-w-lg mx-auto shadow-2xl">
-            <h3 className="text-2xl font-bold text-white mb-2">
+          <div className="bg-gradient-to-br from-blue-950/60 via-slate-950 to-indigo-950/60 border border-blue-400/30 backdrop-blur-2xl rounded-3xl p-8 sm:p-10 text-center max-w-xl mx-auto shadow-2xl">
+            <h3 className="text-3xl sm:text-5xl font-extrabold text-white mb-3">
               Toss the Graduation Cap! 🎓✨
             </h3>
-            <p className="text-xs text-slate-300 mb-6">
+            <p className="text-base sm:text-xl text-slate-200 mb-6 font-medium">
               Tap the mortarboard cap to launch it high into the air with gold confetti!
             </p>
 
@@ -430,12 +434,12 @@ export const LiveSitePreview: React.FC<LiveSitePreviewProps> = ({
               }}
               className="cursor-pointer inline-block transform transition-transform hover:scale-110 active:scale-95 py-2 select-none"
             >
-              <div className="text-7xl animate-bounce">
+              <div className="text-8xl sm:text-9xl animate-bounce">
                 🎓
               </div>
             </div>
 
-            <div className="mt-4">
+            <div className="mt-6">
               <button
                 onClick={() => {
                   setGraduationCapTossed(!graduationCapTossed);
@@ -446,7 +450,7 @@ export const LiveSitePreview: React.FC<LiveSitePreviewProps> = ({
                     colors: ['#1d4ed8', '#f59e0b', '#fbbf24', '#ffffff']
                   });
                 }}
-                className="px-5 py-2.5 rounded-full text-xs font-bold bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white shadow-lg shadow-blue-600/30 transition-all cursor-pointer"
+                className="px-7 py-3 rounded-full text-sm sm:text-base font-bold bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white shadow-lg shadow-blue-600/30 transition-all cursor-pointer"
               >
                 {graduationCapTossed ? 'Toss Again! 🎓✨' : 'Toss Caps & Gold Confetti 🎉'}
               </button>
@@ -456,11 +460,11 @@ export const LiveSitePreview: React.FC<LiveSitePreviewProps> = ({
 
         {/* Interactive Occasion Special: Champagne Pop for Congratulations */}
         {site.occasion === 'congratulations' && (
-          <div className="bg-gradient-to-br from-emerald-950/60 via-slate-950 to-amber-950/60 border border-emerald-400/30 backdrop-blur-2xl rounded-3xl p-8 text-center max-w-lg mx-auto shadow-2xl">
-            <h3 className="text-2xl font-bold text-white mb-2">
+          <div className="bg-gradient-to-br from-emerald-950/60 via-slate-950 to-amber-950/60 border border-emerald-400/30 backdrop-blur-2xl rounded-3xl p-8 sm:p-10 text-center max-w-xl mx-auto shadow-2xl">
+            <h3 className="text-3xl sm:text-5xl font-extrabold text-white mb-3">
               Pop the Champagne & Toast! 🍾🥂
             </h3>
-            <p className="text-xs text-slate-300 mb-6">
+            <p className="text-base sm:text-xl text-slate-200 mb-6 font-medium">
               Tap to pop the cork and raise a glass to this monumental victory!
             </p>
 
@@ -476,12 +480,12 @@ export const LiveSitePreview: React.FC<LiveSitePreviewProps> = ({
               }}
               className="cursor-pointer inline-block transform transition-transform hover:scale-110 active:scale-95 py-2 select-none"
             >
-              <div className="text-7xl">
+              <div className="text-8xl sm:text-9xl">
                 {champagnePopped ? '🥂' : '🍾'}
               </div>
             </div>
 
-            <div className="mt-4">
+            <div className="mt-6">
               <button
                 onClick={() => {
                   setChampagnePopped(!champagnePopped);
@@ -492,7 +496,7 @@ export const LiveSitePreview: React.FC<LiveSitePreviewProps> = ({
                     colors: ['#059669', '#eab308', '#fbbf24', '#fef08a']
                   });
                 }}
-                className="px-5 py-2.5 rounded-full text-xs font-bold bg-gradient-to-r from-emerald-600 to-amber-600 hover:from-emerald-500 hover:to-amber-500 text-white shadow-lg shadow-emerald-600/30 transition-all cursor-pointer"
+                className="px-7 py-3 rounded-full text-sm sm:text-base font-bold bg-gradient-to-r from-emerald-600 to-amber-600 hover:from-emerald-500 hover:to-amber-500 text-white shadow-lg shadow-emerald-600/30 transition-all cursor-pointer"
               >
                 {champagnePopped ? 'Raise Another Toast! 🥂' : 'Pop The Champagne! 🍾🎉'}
               </button>
@@ -502,11 +506,11 @@ export const LiveSitePreview: React.FC<LiveSitePreviewProps> = ({
 
         {/* Interactive Occasion Special: Custom Celebration Sparkler */}
         {(site.occasion === 'others' || site.occasion === 'custom') && (
-          <div className="bg-gradient-to-br from-purple-950/60 via-slate-950 to-pink-950/60 border border-purple-400/30 backdrop-blur-2xl rounded-3xl p-8 text-center max-w-lg mx-auto shadow-2xl">
-            <h3 className="text-2xl font-bold text-white mb-2">
+          <div className="bg-gradient-to-br from-purple-950/60 via-slate-950 to-pink-950/60 border border-purple-400/30 backdrop-blur-2xl rounded-3xl p-8 sm:p-10 text-center max-w-xl mx-auto shadow-2xl">
+            <h3 className="text-3xl sm:text-5xl font-extrabold text-white mb-3">
               {site.customOccasionName ? `Celebrate ${site.customOccasionName}! ✨` : 'Celebrate This Special Moment! ✨'}
             </h3>
-            <p className="text-xs text-slate-300 mb-6">
+            <p className="text-base sm:text-xl text-slate-200 mb-6 font-medium">
               Tap to shower celebratory sparkles and confetti for {site.recipientName || 'our star'}!
             </p>
 
@@ -521,12 +525,12 @@ export const LiveSitePreview: React.FC<LiveSitePreviewProps> = ({
               }}
               className="cursor-pointer inline-block transform transition-transform hover:scale-110 active:scale-95 py-2 select-none"
             >
-              <div className="text-7xl animate-pulse">
+              <div className="text-8xl sm:text-9xl animate-pulse">
                 ✨
               </div>
             </div>
 
-            <div className="mt-4">
+            <div className="mt-6">
               <button
                 onClick={() => {
                   confetti({
@@ -536,7 +540,7 @@ export const LiveSitePreview: React.FC<LiveSitePreviewProps> = ({
                     colors: ['#8b5cf6', '#ec4899', '#06b6d4', '#f59e0b']
                   });
                 }}
-                className="px-5 py-2.5 rounded-full text-xs font-bold bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-500 hover:to-pink-500 text-white shadow-lg shadow-purple-600/30 transition-all cursor-pointer"
+                className="px-7 py-3 rounded-full text-sm sm:text-base font-bold bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-500 hover:to-pink-500 text-white shadow-lg shadow-purple-600/30 transition-all cursor-pointer"
               >
                 Shower Celebration Sparkles ✨🎉
               </button>
@@ -554,10 +558,10 @@ export const LiveSitePreview: React.FC<LiveSitePreviewProps> = ({
               <div className="w-16 h-16 mx-auto rounded-full bg-rose-700 text-amber-200 flex items-center justify-center shadow-lg border-2 border-amber-300 mb-4 text-2xl font-bold font-serif">
                 💌
               </div>
-              <h3 className="text-xl font-bold text-slate-900 mb-1">A Sealed Letter For You</h3>
-              <p className="text-xs text-slate-600 mb-4">Click the wax seal to break open your letter</p>
-              <span className="inline-block px-4 py-1.5 rounded-full bg-rose-600 text-white text-xs font-semibold shadow-md">
-                Click to Unseal & Read
+              <h3 className="text-2xl sm:text-3xl font-bold text-slate-900 mb-2">A Sealed Letter For You</h3>
+              <p className="text-sm sm:text-base text-slate-700 mb-5 font-medium">Click the wax seal to break open your letter</p>
+              <span className="inline-block px-6 py-2.5 rounded-full bg-rose-600 text-white text-sm sm:text-base font-bold shadow-md hover:bg-rose-500 transition-colors">
+                Click to Unseal & Read 📜
               </span>
             </div>
           ) : (
@@ -565,25 +569,25 @@ export const LiveSitePreview: React.FC<LiveSitePreviewProps> = ({
               <div className="absolute top-0 right-0 w-32 h-32 bg-rose-500/10 rounded-full blur-3xl pointer-events-none" />
 
               <div className="flex items-center space-x-3 pb-6 border-b border-white/10 mb-6">
-                <div className="w-10 h-10 rounded-xl bg-rose-500/20 text-rose-300 flex items-center justify-center">
-                  <Mail className="w-5 h-5" />
+                <div className="w-12 h-12 rounded-xl bg-rose-500/20 text-rose-300 flex items-center justify-center">
+                  <Mail className="w-6 h-6" />
                 </div>
                 <div>
-                  <h3 className="text-xl sm:text-2xl font-bold text-white">{site.letterHeading || 'Dearest One'}</h3>
-                  <p className="text-xs text-rose-300">Written from the bottom of my heart</p>
+                  <h3 className="text-2xl sm:text-4xl font-bold text-white">{site.letterHeading || 'Dearest One'}</h3>
+                  <p className="text-sm sm:text-base text-rose-300">Written from the bottom of my heart</p>
                 </div>
               </div>
 
-              <div className="text-slate-200 text-base sm:text-lg leading-relaxed whitespace-pre-line font-light">
+              <div className="text-slate-200 text-xl sm:text-2xl md:text-3xl leading-relaxed whitespace-pre-line font-normal">
                 {site.mainLetter}
               </div>
 
               <div className="mt-8 pt-6 border-t border-white/10 flex items-center justify-between">
-                <div className="text-xs text-slate-400">
+                <div className="text-sm sm:text-base text-slate-300 font-medium">
                   With eternal affection,
-                  <div className="text-white font-bold text-sm mt-0.5">{site.senderName}</div>
+                  <div className="text-white font-extrabold text-lg sm:text-xl mt-1">{site.senderName}</div>
                 </div>
-                <div className="text-2xl">❤️</div>
+                <div className="text-3xl">❤️</div>
               </div>
             </div>
           )}
@@ -591,27 +595,27 @@ export const LiveSitePreview: React.FC<LiveSitePreviewProps> = ({
 
         {/* Scratch Card Mystery Surprise */}
         {site.enableScratchCard && site.secretMessage && (
-          <div className="bg-white/5 border border-white/15 backdrop-blur-xl rounded-3xl p-6 text-center max-w-lg mx-auto shadow-2xl">
-            <div className="inline-flex p-2.5 rounded-full bg-amber-500/20 text-amber-300 mb-3">
-              <Gift className="w-5 h-5" />
+          <div className="bg-white/5 border border-white/15 backdrop-blur-xl rounded-3xl p-6 sm:p-8 text-center max-w-xl mx-auto shadow-2xl">
+            <div className="inline-flex p-3 rounded-full bg-amber-500/20 text-amber-300 mb-3">
+              <Gift className="w-6 h-6" />
             </div>
-            <h4 className="text-lg font-bold text-white mb-1">Mystery Scratch Surprise 🎁</h4>
-            <p className="text-xs text-slate-300 mb-4">Tap to scratch and reveal the secret note:</p>
+            <h4 className="text-2xl sm:text-3xl font-extrabold text-white mb-2">Mystery Scratch Surprise 🎁</h4>
+            <p className="text-base sm:text-lg text-slate-200 mb-4 font-medium">Tap to scratch and reveal the secret note:</p>
 
             <div
               onClick={() => {
                 setScratchRevealed(true);
                 confetti({ particleCount: 50, spread: 60, origin: { y: 0.7 } });
               }}
-              className="cursor-pointer relative overflow-hidden rounded-2xl p-6 border-2 border-dashed border-amber-400/40 min-h-[90px] flex items-center justify-center transition-all bg-black/40 hover:bg-black/60"
+              className="cursor-pointer relative overflow-hidden rounded-2xl p-6 border-2 border-dashed border-amber-400/40 min-h-[100px] flex items-center justify-center transition-all bg-black/40 hover:bg-black/60"
             >
               {!scratchRevealed ? (
-                <div className="flex items-center space-x-2 text-amber-300 font-semibold text-sm">
-                  <Sparkles className="w-4 h-4 animate-spin" />
+                <div className="flex items-center space-x-2 text-amber-300 font-bold text-base sm:text-lg">
+                  <Sparkles className="w-5 h-5 animate-spin" />
                   <span>[ ✨ Tap to Scratch & Reveal ✨ ]</span>
                 </div>
               ) : (
-                <div className="text-amber-200 font-bold text-sm sm:text-base animate-fadeIn">
+                <div className="text-amber-200 font-black text-xl sm:text-2xl animate-fadeIn">
                   {site.secretMessage}
                 </div>
               )}
@@ -623,8 +627,8 @@ export const LiveSitePreview: React.FC<LiveSitePreviewProps> = ({
         {site.photos && site.photos.length > 0 && (
           <div className="space-y-6">
             <div className="text-center">
-              <h3 className="text-2xl sm:text-3xl font-extrabold text-white">Memories Frozen In Time 📸</h3>
-              <p className="text-xs sm:text-sm text-slate-400 mt-1">Click any photo to enlarge and cherish</p>
+              <h3 className="text-3xl sm:text-5xl font-black text-white">Memories Frozen In Time 📸</h3>
+              <p className="text-base sm:text-lg text-slate-300 mt-2 font-medium">Click any photo to enlarge and cherish</p>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-6 pt-4">
@@ -644,7 +648,7 @@ export const LiveSitePreview: React.FC<LiveSitePreviewProps> = ({
                     />
                   </div>
                   <div className="mt-3 text-center">
-                    <p className="text-slate-800 font-cursive text-lg font-bold truncate">
+                    <p className="text-slate-800 font-cursive text-xl sm:text-2xl font-bold truncate">
                       {photo.caption}
                     </p>
                   </div>
@@ -658,28 +662,28 @@ export const LiveSitePreview: React.FC<LiveSitePreviewProps> = ({
         {site.timeline && site.timeline.length > 0 && (
           <div className="space-y-6">
             <div className="text-center">
-              <h3 className="text-2xl sm:text-3xl font-extrabold text-white">Our Chapter Milestones ⏳</h3>
-              <p className="text-xs sm:text-sm text-slate-400 mt-1">Every chapter that brought us here today</p>
+              <h3 className="text-3xl sm:text-5xl font-black text-white">Our Chapter Milestones ⏳</h3>
+              <p className="text-base sm:text-lg text-slate-300 mt-2 font-medium">Every chapter that brought us here today</p>
             </div>
 
             <div className="relative border-l-2 border-white/20 ml-4 sm:ml-32 space-y-8 pl-6 sm:pl-8 py-4">
               {site.timeline.map((item, idx) => (
                 <div key={item.id || idx} className="relative group">
                   {/* Glowing Node */}
-                  <div className="absolute -left-[31px] sm:-left-[39px] top-1.5 w-4 h-4 rounded-full bg-rose-500 border-4 border-slate-950 shadow-md shadow-rose-500/50 group-hover:scale-125 transition-transform" />
+                  <div className="absolute -left-[31px] sm:-left-[39px] top-2 w-4 h-4 rounded-full bg-rose-500 border-4 border-slate-950 shadow-md shadow-rose-500/50 group-hover:scale-125 transition-transform" />
 
                   {/* Year badge for desktop */}
-                  <div className="hidden sm:block absolute -left-36 top-1 text-right w-24 text-xs font-mono font-bold text-rose-300">
+                  <div className="hidden sm:block absolute -left-36 top-1 text-right w-24 text-sm sm:text-base font-mono font-bold text-rose-300">
                     {item.date}
                   </div>
 
                   {/* Card Content */}
-                  <div className="bg-white/5 border border-white/10 rounded-2xl p-4 sm:p-5 backdrop-blur-md shadow-lg group-hover:border-rose-400/40 transition-colors">
-                    <span className="sm:hidden text-xs font-mono font-bold text-rose-300 block mb-1">
+                  <div className="bg-white/5 border border-white/10 rounded-2xl p-5 sm:p-6 backdrop-blur-md shadow-lg group-hover:border-rose-400/40 transition-colors">
+                    <span className="sm:hidden text-sm font-mono font-bold text-rose-300 block mb-1">
                       {item.date}
                     </span>
-                    <h4 className="text-base sm:text-lg font-bold text-white mb-1">{item.title}</h4>
-                    <p className="text-xs sm:text-sm text-slate-300 font-light leading-relaxed">{item.description}</p>
+                    <h4 className="text-xl sm:text-2xl font-extrabold text-white mb-2">{item.title}</h4>
+                    <p className="text-base sm:text-lg text-slate-200 leading-relaxed font-normal">{item.description}</p>
                   </div>
                 </div>
               ))}

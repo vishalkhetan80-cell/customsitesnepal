@@ -92,6 +92,32 @@ export const PINTEREST_AESTHETIC_PRESETS: PinterestPalette[] = [
     fontFamily: 'mono',
     bannerImage: 'https://images.unsplash.com/photo-1508739773434-c26b3d09e071?auto=format&fit=crop&w=1200&q=80',
     description: 'Electrifying neon pink and violet glows, synthwave vibes, high energy.'
+  },
+  {
+    name: 'French Riviera Sunset 🌅',
+    category: 'Sunset & Warmth',
+    primaryColor: '#f97316',
+    secondaryColor: '#e11d48',
+    accentColor: '#fef08a',
+    bgColor: 'from-orange-950 via-rose-950 to-amber-950',
+    textColor: '#fff7ed',
+    cardBg: 'rgba(249, 115, 22, 0.1)',
+    fontFamily: 'serif',
+    bannerImage: 'https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=1200&q=80',
+    description: 'Golden hour terracotta, Mediterranean warmth, romantic sunset hues.'
+  },
+  {
+    name: 'Royal Emerald Glamour 💎',
+    category: 'Luxury & Regal',
+    primaryColor: '#059669',
+    secondaryColor: '#d97706',
+    accentColor: '#fbbf24',
+    bgColor: 'from-emerald-950 via-teal-950 to-slate-950',
+    textColor: '#ecfdf5',
+    cardBg: 'rgba(5, 150, 105, 0.1)',
+    fontFamily: 'serif',
+    bannerImage: 'https://images.unsplash.com/photo-1518199266791-5375a83190b7?auto=format&fit=crop&w=1200&q=80',
+    description: 'Deep royal emerald, champagne sparkles, opulent golden accents.'
   }
 ];
 
@@ -100,17 +126,28 @@ export function extractPinterestTheme(urlOrQuery: string): ThemeConfig {
   
   // Pick matching aesthetic or generate dynamic vibe
   let matched = PINTEREST_AESTHETIC_PRESETS[0];
-  for (const preset of PINTEREST_AESTHETIC_PRESETS) {
-    if (
-      cleanInput.includes(preset.name.toLowerCase().split(' ')[0]) ||
-      cleanInput.includes(preset.category.toLowerCase()) ||
-      (cleanInput.includes('retro') && preset.name.includes('90s')) ||
-      (cleanInput.includes('flower') && preset.name.includes('Cottagecore')) ||
-      (cleanInput.includes('neon') && preset.name.includes('Cyberpunk')) ||
-      (cleanInput.includes('star') && preset.name.includes('Starry'))
-    ) {
-      matched = preset;
-      break;
+
+  // If input contains pin ID or numbers, hash them to select a unique aesthetic preset
+  const pinDigits = cleanInput.replace(/\D/g, '');
+  if (pinDigits.length >= 4) {
+    const hash = pinDigits.split('').reduce((acc, digit) => (acc * 31 + parseInt(digit, 10)) % 100000, 0);
+    const index = hash % PINTEREST_AESTHETIC_PRESETS.length;
+    matched = PINTEREST_AESTHETIC_PRESETS[index];
+  } else {
+    for (const preset of PINTEREST_AESTHETIC_PRESETS) {
+      if (
+        cleanInput.includes(preset.name.toLowerCase().split(' ')[0]) ||
+        cleanInput.includes(preset.category.toLowerCase()) ||
+        (cleanInput.includes('retro') && preset.name.includes('90s')) ||
+        (cleanInput.includes('flower') && preset.name.includes('Cottagecore')) ||
+        (cleanInput.includes('neon') && preset.name.includes('Cyberpunk')) ||
+        (cleanInput.includes('star') && preset.name.includes('Starry')) ||
+        (cleanInput.includes('sunset') && preset.name.includes('Riviera')) ||
+        (cleanInput.includes('emerald') && preset.name.includes('Emerald'))
+      ) {
+        matched = preset;
+        break;
+      }
     }
   }
 
@@ -130,7 +167,7 @@ export function extractPinterestTheme(urlOrQuery: string): ThemeConfig {
     badge: 'Pinterest Aesthetic',
     effects: {
       flyingHearts: true,
-      flyingBalloons: false,
+      flyingBalloons: true,
       confettiOnLoad: true,
       sparkles: true,
       envelopeUnwrap: true
