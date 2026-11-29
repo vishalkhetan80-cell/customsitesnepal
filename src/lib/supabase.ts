@@ -145,9 +145,7 @@ export async function submitInquiryToSupabase(inquiry: InquiryPayload) {
         target_date: inquiry.target_date || null,
         message: inquiry.message || null,
         status: 'new'
-      })
-      .select()
-      .single();
+      });
 
     if (error) {
       console.error('Error saving inquiry:', error);
@@ -175,9 +173,7 @@ export async function submitOrderToSupabase(order: OrderPayload) {
         amount_npr: order.amount_npr || null,
         notes: order.notes || null,
         status: 'pending'
-      })
-      .select()
-      .single();
+      });
 
     if (error) {
       console.error('Error saving order:', error);

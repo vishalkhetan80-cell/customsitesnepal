@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useRef } from 'react';
 import { 
   Sparkles, 
   Palette, 
@@ -13,15 +13,20 @@ import {
   Trash2, 
   Wand2, 
   Check, 
-  HelpCircle,
-  PhoneCall,
-  Flame,
-  Gift,
-  Clock,
+  PhoneCall, 
+  Flame, 
+  Gift, 
+  Clock, 
   Layers,
   Database,
-  Cloud,
-  CheckCircle2
+  CheckCircle2,
+  Upload,
+  ImagePlus,
+  Clipboard,
+  Calendar,
+  Edit3,
+  Bookmark,
+  ExternalLink
 } from 'lucide-react';
 import { SiteData, OccasionType, ThemeConfig, PhotoItem, TimelineEvent, MusicSourceType } from '../types';
 import { DEFAULT_THEMES } from '../data/defaultThemes';
@@ -36,6 +41,68 @@ interface BuilderStudioProps {
   onOpenDomainModal: () => void;
 }
 
+// Helper to generate clean URL slug
+const generateSlug = (recipient: string, occasion: string): string => {
+  const cleanName = (recipient || 'special-one')
+    .toLowerCase()
+    .replace(/[^a-z0-9]/g, '-')
+    .replace(/-+/g, '-')
+    .replace(/^-|-$/g, '');
+  const cleanOcc = occasion.toLowerCase().replace(/[^a-z0-9]/g, '');
+  return `${cleanName}-${cleanOcc}`;
+};
+
+// Helper to generate clean suggested custom domain
+const generateDomain = (recipient: string, occasion: string): string => {
+  const cleanName = (recipient || 'special').toLowerCase().replace(/[^a-z0-9]/g, '');
+  const cleanOcc = occasion.toLowerCase().replace(/[^a-z0-9]/g, '');
+  return `${cleanName}${cleanOcc}.com`;
+};
+
+// Helper for preset chapter milestones by occasion
+const getPresetMilestones = (occ: OccasionType, recipient: string): TimelineEvent[] => {
+  const name = recipient.trim() || 'You';
+  if (occ === 'birthday') {
+    return [
+      { id: 'm1', date: 'The Beginning', title: 'A Star Was Born ✨', description: `The day ${name} came into this world and made it so much brighter.` },
+      { id: 'm2', date: 'Growing Up', title: 'Unforgettable Adventures 🎒', description: 'Countless laughs, school day triumphs, and memories that will last a lifetime.' },
+      { id: 'm3', date: 'Today', title: 'Entering This Grand Chapter 🎉', description: 'Celebrating this milestone with everyone who cherishes and adores you.' },
+    ];
+  }
+  if (occ === 'anniversary') {
+    return [
+      { id: 'm1', date: 'Day One', title: 'When Our Paths Crossed 💫', description: 'A casual hello that turned into the greatest love story of our lives.' },
+      { id: 'm2', date: 'The Vows', title: 'The Day We Said Forever 💍', description: 'Promising to hold hands through every storm, dream, and sunrise.' },
+      { id: 'm3', date: 'Today', title: 'Years of Magic & Devotion 🥂', description: 'Still laughing, still in love, and ready for all the chapters ahead.' },
+    ];
+  }
+  if (occ === 'valentines') {
+    return [
+      { id: 'm1', date: 'First Date', title: 'Butterflies & Heartbeats 🌹', description: 'Two cups of coffee, endless conversation, and falling in love.' },
+      { id: 'm2', date: 'Special Trip', title: 'Adventures Hand in Hand ✈️', description: 'Exploring new places and finding home right in your eyes.' },
+      { id: 'm3', date: 'Valentine Today', title: 'Forever My Valentine ❤️', description: `Choosing ${name} today, tomorrow, and every single second of forever.` },
+    ];
+  }
+  if (occ === 'sorry') {
+    return [
+      { id: 'm1', date: 'The Mistake', title: 'Speaking Without Thinking 🌧️', description: 'I let carelessness hurt the person who matters most to me.' },
+      { id: 'm2', date: 'The Reflection', title: 'Realizing What Truly Matters 🕊️', description: 'No disagreement or ego is ever worth your tears or peace of mind.' },
+      { id: 'm3', date: 'The Promise', title: 'A Sincere New Beginning 🤍', description: 'Pledging to listen better, be more patient, and treasure your heart always.' },
+    ];
+  }
+  if (occ === 'proposal') {
+    return [
+      { id: 'm1', date: 'Where It Began', title: 'The Spark ✨', description: 'The first moment I saw your smile, my heart knew you were the one.' },
+      { id: 'm2', date: 'Falling In Love', title: 'Growing Stronger Together 💑', description: 'Every season with you has been a blessing beyond words.' },
+      { id: 'm3', date: 'Tonight', title: 'The Big Question 💎', description: 'One velvet box, one question, two souls united forever.' },
+    ];
+  }
+  return [
+    { id: 'm1', date: 'Chapter 1', title: 'Where it all began', description: 'The start of an unforgettable journey together.' },
+    { id: 'm2', date: 'Chapter 2', title: 'Special Milestones', description: 'Making memories that we will cherish forever.' },
+  ];
+};
+
 export const BuilderStudio: React.FC<BuilderStudioProps> = ({
   site,
   onUpdateSite,
@@ -43,27 +110,36 @@ export const BuilderStudio: React.FC<BuilderStudioProps> = ({
   onOpenPinterestModal,
   onOpenDomainModal,
 }) => {
-  const [activeTab, setActiveTab] = useState<'basics' | 'letter' | 'photos' | 'music' | 'domain' | 'vueEngine'>('basics');
+  const [activeTab, setActiveTab] = useState<'basics' | 'letter' | 'chapters' | 'photos' | 'music' | 'domain' | 'vueEngine'>('basics');
   const [newPhotoUrl, setNewPhotoUrl] = useState('');
   const [newPhotoCaption, setNewPhotoCaption] = useState('');
   const [isSavingCloud, setIsSavingCloud] = useState(false);
   const [saveCloudSuccess, setSaveCloudSuccess] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
 
-  const handleSaveToSupabase = async () => {
-    setIsSavingCloud(true);
-    const res = await saveSiteToSupabase(site);
-    setIsSavingCloud(false);
-    if (res.success) {
-      setSaveCloudSuccess(true);
-      setTimeout(() => setSaveCloudSuccess(false), 3500);
-    }
-  };
+  // Chapter editing states
+  const [newChapterDate, setNewChapterDate] = useState('');
+  const [newChapterTitle, setNewChapterTitle] = useState('');
+  const [newChapterDesc, setNewChapterDesc] = useState('');
+  const [editingChapterId, setEditingChapterId] = useState<string | null>(null);
 
-  // Updates helper
+  // Update helper
   const updateField = <K extends keyof SiteData>(field: K, value: SiteData[K]) => {
     onUpdateSite({
       ...site,
       [field]: value
+    });
+  };
+
+  // Recipient Name change: automatically syncs slug and suggested custom domain!
+  const handleRecipientNameChange = (name: string) => {
+    const updatedSlug = generateSlug(name, site.occasion);
+    const updatedDomain = generateDomain(name, site.occasion);
+    onUpdateSite({
+      ...site,
+      recipientName: name,
+      slug: updatedSlug,
+      customDomain: updatedDomain
     });
   };
 
@@ -78,7 +154,8 @@ export const BuilderStudio: React.FC<BuilderStudioProps> = ({
     });
   };
 
-  const handleAddPhoto = () => {
+  // Add photo via direct URL
+  const handleAddPhotoUrl = () => {
     if (!newPhotoUrl.trim()) return;
     const newPhoto: PhotoItem = {
       id: `photo-${Date.now()}`,
@@ -91,59 +168,202 @@ export const BuilderStudio: React.FC<BuilderStudioProps> = ({
     setNewPhotoCaption('');
   };
 
+  // Upload photo from device (Gallery / Photos / My Files on Mobile & Desktop)
+  const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const files = e.target.files;
+    if (!files || files.length === 0) return;
+
+    Array.from(files).forEach((file) => {
+      const reader = new FileReader();
+      reader.onload = (event) => {
+        if (event.target?.result) {
+          const newPhoto: PhotoItem = {
+            id: `photo-${Date.now()}-${Math.random().toString(36).substring(2, 7)}`,
+            url: event.target.result as string,
+            caption: newPhotoCaption.trim() || file.name.replace(/\.[^/.]+$/, "") || 'Memory ❤️',
+            rotation: Math.floor(Math.random() * 8 - 4)
+          };
+          onUpdateSite({
+            ...site,
+            photos: [...site.photos, newPhoto]
+          });
+        }
+      };
+      reader.readAsDataURL(file);
+    });
+    setNewPhotoCaption('');
+    e.target.value = '';
+  };
+
+  // Clipboard Paste handler for images
+  const handlePasteImage = (e: React.ClipboardEvent) => {
+    const items = e.clipboardData?.items;
+    if (!items) return;
+
+    for (let i = 0; i < items.length; i++) {
+      if (items[i].type.indexOf('image') !== -1) {
+        const file = items[i].getAsFile();
+        if (file) {
+          const reader = new FileReader();
+          reader.onload = (event) => {
+            if (event.target?.result) {
+              const newPhoto: PhotoItem = {
+                id: `photo-${Date.now()}`,
+                url: event.target.result as string,
+                caption: newPhotoCaption.trim() || 'Pasted memory ❤️',
+                rotation: Math.floor(Math.random() * 8 - 4)
+              };
+              updateField('photos', [...site.photos, newPhoto]);
+              setNewPhotoCaption('');
+            }
+          };
+          reader.readAsDataURL(file);
+          e.preventDefault();
+          break;
+        }
+      }
+    }
+  };
+
+  const handleClipboardPasteButtonClick = async () => {
+    try {
+      if (navigator.clipboard && navigator.clipboard.read) {
+        const items = await navigator.clipboard.read();
+        for (const item of items) {
+          for (const type of item.types) {
+            if (type.startsWith('image/')) {
+              const blob = await item.getType(type);
+              const reader = new FileReader();
+              reader.onload = (event) => {
+                if (event.target?.result) {
+                  const newPhoto: PhotoItem = {
+                    id: `photo-${Date.now()}`,
+                    url: event.target.result as string,
+                    caption: 'Pasted memory ❤️',
+                    rotation: Math.floor(Math.random() * 8 - 4)
+                  };
+                  updateField('photos', [...site.photos, newPhoto]);
+                }
+              };
+              reader.readAsDataURL(blob);
+              return;
+            }
+          }
+        }
+      }
+      alert('Press Ctrl+V (or long-press paste on mobile) to paste any copied image directly into this section!');
+    } catch {
+      alert('Press Ctrl+V (or long-press paste on mobile) to paste any copied image directly into this section!');
+    }
+  };
+
   const handleRemovePhoto = (id: string) => {
     updateField('photos', site.photos.filter(p => p.id !== id));
   };
 
-  // Quick preset messages
+  // Chapters & Milestones handlers
+  const handleAddChapter = () => {
+    if (!newChapterTitle.trim()) return;
+    const newChapter: TimelineEvent = {
+      id: `chapter-${Date.now()}`,
+      date: newChapterDate.trim() || 'Milestone',
+      title: newChapterTitle.trim(),
+      description: newChapterDesc.trim() || 'A cherished chapter in our story.'
+    };
+    updateField('timeline', [...site.timeline, newChapter]);
+    setNewChapterDate('');
+    setNewChapterTitle('');
+    setNewChapterDesc('');
+  };
+
+  const handleDeleteChapter = (id: string) => {
+    updateField('timeline', site.timeline.filter(item => item.id !== id));
+  };
+
+  const handleUpdateChapter = (id: string, updated: Partial<TimelineEvent>) => {
+    updateField('timeline', site.timeline.map(item => item.id === id ? { ...item, ...updated } : item));
+    setEditingChapterId(null);
+  };
+
+  const handleLoadOccasionMilestones = (occ: OccasionType) => {
+    const milestones = getPresetMilestones(occ, site.recipientName);
+    updateField('timeline', milestones);
+  };
+
+  // Quick preset template loader: synchronizes occasion, theme, slug, domain, messages & chapters!
   const loadOccasionTemplate = (occ: OccasionType) => {
     let headline = '';
     let subheadline = '';
     let letter = '';
     let secret = '';
 
+    const recName = site.recipientName.trim() || 'My Favorite Person';
+    const updatedSlug = generateSlug(recName, occ);
+    const updatedDomain = generateDomain(recName, occ);
+
     if (occ === 'birthday') {
-      headline = `Happy Birthday, ${site.recipientName || 'Bestie'}! 🎂✨`;
+      headline = `Happy Birthday, ${recName}! 🎂✨`;
       subheadline = 'May your day be filled with endless joy, surprises, and laughter.';
-      letter = `Dearest ${site.recipientName || 'One'},\n\nAnother trip around the sun! Thank you for bringing so much energy and warmth into our lives. May every dream you are chasing this year come true. Let\'s celebrate you today and always!`;
+      letter = `Dearest ${recName},\n\nAnother trip around the sun! Thank you for bringing so much energy and warmth into our lives. May every dream you are chasing this year come true. Let\'s celebrate you today and always!`;
       secret = 'Your real birthday gift is waiting for you in person! 🎁';
     } else if (occ === 'anniversary') {
-      headline = `Happy Anniversary, My Forever Love 💍✨`;
+      headline = `Happy Anniversary, ${recName} 💍✨`;
       subheadline = 'Celebrating every single moment and year spent holding your hand.';
-      letter = `My Love,\n\nLooking back on our journey, every single hardship was easier with you and every joy was doubled. Thank you for choosing me every single day. Here is to a lifetime of love and togetherness.`;
+      letter = `My Beloved ${recName},\n\nLooking back on our journey, every single hardship was easier with you and every joy was doubled. Thank you for choosing me every single day. Here is to a lifetime of love and togetherness.`;
       secret = 'Pack your bags for a weekend getaway! 🧳✈️';
     } else if (occ === 'valentines') {
-      headline = `Will You Be My Valentine? 🌹❤️`;
+      headline = `Will You Be My Valentine, ${recName}? 🌹❤️`;
       subheadline = 'You hold the key to my heart, today and forever.';
-      letter = `To the love of my life,\n\nJust thinking about you makes my day instantly brighter. You make ordinary moments feel like poetry. Happy Valentine\'s Day, my sweetest angel.`;
+      letter = `To my dearest ${recName},\n\nJust thinking about you makes my day instantly brighter. You make ordinary moments feel like poetry. Happy Valentine\'s Day, my sweetest angel.`;
       secret = 'Dinner reservation is set for tonight at 8 PM! 🍷';
     } else if (occ === 'sorry') {
-      headline = `I Am Truly Sorry... Please Forgive Me 🌧️🕊️`;
+      headline = `I Am Truly Sorry, ${recName}... Please Forgive Me 🌧️🕊️`;
       subheadline = 'Your peace and happiness mean everything to me, and I deeply regret hurting you.';
-      letter = `Dear ${site.recipientName || 'Love'},\n\nI was careless and thoughtless, and seeing you hurt because of me breaks my heart. I value you more than words can say. Please know how deeply sorry I am, and I hope we can smile together again soon.`;
+      letter = `Dear ${recName},\n\nI was careless and thoughtless, and seeing you hurt because of me breaks my heart. I value you more than words can say. Please know how deeply sorry I am, and I hope we can smile together again soon.`;
       secret = 'I made your favorite sweet treats to bring over. Can I see you? 🍰';
     } else if (occ === 'proposal') {
-      headline = `${site.recipientName || 'My Love'}, Will You Marry Me? 💍💎`;
+      headline = `${recName}, Will You Marry Me? 💍💎`;
       subheadline = 'I want to spend every sunrise and sunset of my life by your side.';
       letter = `From the moment you entered my world, I knew you were the one. I want to build a lifetime of memories, laugh through every storm, and hold your hand forever. Will you do me the greatest honor of becoming my wife?`;
       secret = 'Look under the seat for the ring box! 💍✨';
     }
 
+    const matchingTheme = DEFAULT_THEMES.find(t => t.occasion === occ) || DEFAULT_THEMES[0];
+
     onUpdateSite({
       ...site,
       occasion: occ,
+      themeId: matchingTheme.id,
+      themeConfig: matchingTheme,
+      flyingHeartsActive: matchingTheme.effects.flyingHearts,
+      flyingBalloonsActive: matchingTheme.effects.flyingBalloons,
       headline,
       subheadline,
       mainLetter: letter,
-      secretMessage: secret
+      secretMessage: secret,
+      slug: updatedSlug,
+      customDomain: updatedDomain,
+      timeline: getPresetMilestones(occ, recName)
     });
   };
 
   const handleWhatsAppOrder = () => {
+    const slugVal = site.slug || generateSlug(site.recipientName, site.occasion);
+    const domainVal = site.customDomain || generateDomain(site.recipientName, site.occasion);
     const text = encodeURIComponent(
-      `Hello Customsitesnepal! 🚀\nI created an occasion website:\nRecipient: ${site.recipientName}\nOccasion: ${site.occasion}\nSlug: ${site.slug}\nCustom Domain: ${site.customDomain || 'Standard'}\nPlease confirm hosting and launch! My contact: ${site.creatorPhone || '+9779866266021'}`
+      `Hello Customsitesnepal! 🚀\nI created an occasion website:\nRecipient: ${site.recipientName || 'Special Person'}\nOccasion: ${site.occasion}\nSlug: ${slugVal}\nCustom Domain: ${domainVal}\nPlease confirm hosting and launch! My contact: ${site.creatorPhone || '+9779866266021'}`
     );
     window.open(`https://api.whatsapp.com/send?phone=9779866266021&text=${text}`, '_blank');
+  };
+
+  const handleSaveToSupabase = async () => {
+    setIsSavingCloud(true);
+    const res = await saveSiteToSupabase(site);
+    setIsSavingCloud(false);
+    if (res.success) {
+      setSaveCloudSuccess(true);
+      setTimeout(() => setSaveCloudSuccess(false), 3500);
+    }
   };
 
   return (
@@ -209,7 +429,7 @@ export const BuilderStudio: React.FC<BuilderStudioProps> = ({
       {/* Occasion Quick Presets Bar */}
       <div className="mb-8">
         <label className="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-3">
-          1. Select Occasion Presets
+          1. Select Occasion Presets (Auto-Configures Theme, Story, Slug & Domain)
         </label>
         <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-2.5">
           {[
@@ -224,7 +444,7 @@ export const BuilderStudio: React.FC<BuilderStudioProps> = ({
               onClick={() => loadOccasionTemplate(item.id as OccasionType)}
               className={`p-3 rounded-2xl border text-left flex items-center space-x-2.5 transition-all ${
                 site.occasion === item.id
-                  ? 'bg-rose-600/20 border-rose-500 text-white shadow-md shadow-rose-600/20'
+                  ? 'bg-rose-600/20 border-rose-500 text-white shadow-md shadow-rose-600/20 scale-[1.02]'
                   : 'bg-slate-900/60 border-white/10 text-slate-300 hover:border-white/20 hover:text-white'
               }`}
             >
@@ -235,50 +455,99 @@ export const BuilderStudio: React.FC<BuilderStudioProps> = ({
         </div>
       </div>
 
-      {/* Theme Cards Shelf */}
+      {/* Theme Cards Shelf - Visual Theme Previews with Actual Cover Samples & Aesthetics */}
       <div className="mb-8">
         <div className="flex items-center justify-between mb-3">
-          <label className="text-xs font-semibold text-slate-400 uppercase tracking-wider">
-            2. Choose Visual Theme & Aesthetic
-          </label>
-          <span className="text-xs text-rose-400 hover:underline cursor-pointer" onClick={onOpenPinterestModal}>
-            Or pick from Pinterest Moodboard →
+          <div>
+            <label className="text-xs font-semibold text-slate-400 uppercase tracking-wider block">
+              2. Choose Visual Theme & Aesthetic (Live Visual Previews)
+            </label>
+            <p className="text-[11px] text-slate-500">
+              Each theme comes with custom color gradients, typography, and interactive particle animations
+            </p>
+          </div>
+          <span className="text-xs text-rose-400 hover:underline cursor-pointer flex items-center gap-1 shrink-0" onClick={onOpenPinterestModal}>
+            <span>Pinterest Moodboards</span>
+            <ExternalLink className="w-3 h-3" />
           </span>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
           {DEFAULT_THEMES.map((theme) => {
             const isSelected = site.themeId === theme.id;
             return (
               <div
                 key={theme.id}
                 onClick={() => handleSelectTheme(theme)}
-                className={`p-4 rounded-2xl border cursor-pointer transition-all bg-slate-900/70 hover:scale-[1.01] ${
+                className={`group rounded-2xl border cursor-pointer transition-all duration-200 overflow-hidden bg-slate-900/90 hover:scale-[1.02] shadow-xl relative ${
                   isSelected
-                    ? 'border-rose-500 ring-2 ring-rose-500/30 shadow-lg shadow-rose-500/10'
-                    : 'border-white/10 hover:border-white/20'
+                    ? 'border-rose-500 ring-2 ring-rose-500/40 shadow-rose-500/20'
+                    : 'border-white/10 hover:border-white/30'
                 }`}
               >
-                <div className="flex items-start justify-between mb-2">
-                  <span className="text-xs font-bold text-white flex items-center gap-1.5">
-                    {theme.name}
-                  </span>
-                  <span className="text-[10px] px-2 py-0.5 rounded-full bg-white/10 text-slate-300">
-                    {theme.badge}
-                  </span>
-                </div>
-                <p className="text-[11px] text-slate-400 mb-3 leading-relaxed">
-                  {theme.tagline}
-                </p>
-                <div className="flex items-center space-x-2">
-                  <div className="flex space-x-1">
-                    <span className="w-3.5 h-3.5 rounded-full border border-white/20" style={{ backgroundColor: theme.primaryColor }} />
-                    <span className="w-3.5 h-3.5 rounded-full border border-white/20" style={{ backgroundColor: theme.secondaryColor }} />
-                    <span className="w-3.5 h-3.5 rounded-full border border-white/20" style={{ backgroundColor: theme.accentColor }} />
+                {/* Visual Cover Banner Sample */}
+                <div className="h-32 w-full relative overflow-hidden bg-slate-950">
+                  <img
+                    src={theme.bannerImage}
+                    alt={theme.name}
+                    className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
+                  />
+                  <div className="absolute inset-0 bg-gradient-to-t from-slate-950 via-slate-950/40 to-transparent" />
+
+                  {/* Badges on cover */}
+                  <div className="absolute top-2.5 left-2.5 flex items-center gap-1.5">
+                    <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-black/70 backdrop-blur-md text-white border border-white/10">
+                      {theme.badge}
+                    </span>
                   </div>
-                  <span className="text-[10px] text-slate-500 ml-auto font-mono">
-                    Font: {theme.fontFamily}
-                  </span>
+
+                  {isSelected && (
+                    <div className="absolute top-2.5 right-2.5 flex items-center space-x-1 px-2 py-0.5 rounded-full bg-rose-600 text-white text-[10px] font-bold shadow-lg">
+                      <Check className="w-3 h-3" />
+                      <span>Active</span>
+                    </div>
+                  )}
+
+                  {/* Mini Mockup Visual Preview of Typography & Ambient Gradient */}
+                  <div className="absolute bottom-2 left-3 right-3 flex items-end justify-between">
+                    <div>
+                      <p className={`text-sm font-bold text-white drop-shadow-md ${
+                        theme.fontFamily === 'serif' ? 'font-serif' :
+                        theme.fontFamily === 'cursive' ? 'font-cursive text-base' :
+                        theme.fontFamily === 'mono' ? 'font-mono' : 'font-sans'
+                      }`}>
+                        {theme.name}
+                      </p>
+                      <span className="text-[10px] text-slate-300 font-mono">Font: {theme.fontFamily}</span>
+                    </div>
+                    {/* Interactive effect badges */}
+                    <div className="flex space-x-1">
+                      {theme.effects.flyingHearts && <span title="Flying Hearts" className="text-xs">💖</span>}
+                      {theme.effects.flyingBalloons && <span title="Flying Balloons" className="text-xs">🎈</span>}
+                      {theme.effects.ringBox && <span title="Velvet Ring Box" className="text-xs">💍</span>}
+                      {theme.effects.candleBlowout && <span title="Blowout Candle" className="text-xs">🎂</span>}
+                    </div>
+                  </div>
+                </div>
+
+                {/* Card Content & Color Palette */}
+                <div className="p-3.5 space-y-2">
+                  <p className="text-[11px] text-slate-400 line-clamp-2 leading-relaxed">
+                    {theme.tagline}
+                  </p>
+
+                  <div className="flex items-center justify-between pt-2 border-t border-white/5 text-xs">
+                    <div className="flex items-center space-x-1.5">
+                      <span className="w-4 h-4 rounded-full border border-white/20 shadow-sm" style={{ backgroundColor: theme.primaryColor }} />
+                      <span className="w-4 h-4 rounded-full border border-white/20 shadow-sm" style={{ backgroundColor: theme.secondaryColor }} />
+                      <span className="w-4 h-4 rounded-full border border-white/20 shadow-sm" style={{ backgroundColor: theme.accentColor }} />
+                      <span className="text-[10px] text-slate-400 font-mono ml-1">{theme.primaryColor}</span>
+                    </div>
+
+                    <span className={`text-[10px] font-semibold ${isSelected ? 'text-rose-400' : 'text-slate-500 group-hover:text-slate-300'}`}>
+                      {isSelected ? '✓ Selected' : 'Click to Apply'}
+                    </span>
+                  </div>
                 </div>
               </div>
             );
@@ -292,7 +561,8 @@ export const BuilderStudio: React.FC<BuilderStudioProps> = ({
           {[
             { id: 'basics', label: 'Recipient & Titles', icon: FileText },
             { id: 'letter', label: 'Message & Letter', icon: Heart },
-            { id: 'photos', label: 'Photo Gallery', icon: ImageIcon },
+            { id: 'chapters', label: 'Chapter Milestones ⏳', icon: Clock },
+            { id: 'photos', label: 'Photo Gallery 📸', icon: ImageIcon },
             { id: 'music', label: 'Music & Audio', icon: Music },
             { id: 'domain', label: 'Custom Domain', icon: Globe },
             { id: 'vueEngine', label: 'Vue 3 Live Engine', icon: Sparkles },
@@ -316,21 +586,24 @@ export const BuilderStudio: React.FC<BuilderStudioProps> = ({
           })}
         </div>
 
-        {/* Tab 1: Basics */}
+        {/* Tab 1: Basics - Recipient, Titles, AND Live Auto-Generated Slug/Domain */}
         {activeTab === 'basics' && (
           <div className="space-y-5 animate-fadeIn">
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
                 <label className="block text-xs font-semibold text-slate-300 mb-1.5">
-                  Recipient Name (Who is this for?) *
+                  Recipient Name (Who is this website for?) *
                 </label>
                 <input
                   type="text"
-                  placeholder="e.g. Aarav, Priya & Rohit, Anamika..."
+                  placeholder="e.g. Mummy and Papa, Aarav, Alisha..."
                   value={site.recipientName}
-                  onChange={(e) => updateField('recipientName', e.target.value)}
-                  className="w-full px-4 py-2.5 rounded-xl bg-slate-950 border border-white/10 text-sm text-white focus:outline-none focus:border-rose-400"
+                  onChange={(e) => handleRecipientNameChange(e.target.value)}
+                  className="w-full px-4 py-2.5 rounded-xl bg-slate-950 border border-white/10 text-sm text-white focus:outline-none focus:border-rose-400 font-semibold"
                 />
+                <p className="text-[11px] text-emerald-400 mt-1">
+                  ✨ Auto-syncs your website slug & domain as you type!
+                </p>
               </div>
 
               <div>
@@ -339,11 +612,53 @@ export const BuilderStudio: React.FC<BuilderStudioProps> = ({
                 </label>
                 <input
                   type="text"
-                  placeholder="e.g. Samir, Your Best Friends, Bikash..."
+                  placeholder="e.g. Samir, Your Loving Kids, Bikash..."
                   value={site.senderName}
                   onChange={(e) => updateField('senderName', e.target.value)}
                   className="w-full px-4 py-2.5 rounded-xl bg-slate-950 border border-white/10 text-sm text-white focus:outline-none focus:border-rose-400"
                 />
+              </div>
+            </div>
+
+            {/* Live Website Slug & Custom Domain Showcase in Tab 1 */}
+            <div className="p-4 rounded-2xl bg-black/40 border border-emerald-500/20 space-y-3">
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-bold text-white flex items-center gap-1.5">
+                  <Globe className="w-3.5 h-3.5 text-emerald-400" />
+                  Your Website Addresses (Live Synced)
+                </span>
+                <span className="text-[10px] font-mono text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded-full border border-emerald-500/20">
+                  Ready to Share
+                </span>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+                <div>
+                  <label className="block text-slate-400 mb-1">Instant Web Link (Slug):</label>
+                  <div className="flex items-center bg-slate-950 px-3 py-2 rounded-xl border border-white/10 font-mono">
+                    <span className="text-slate-500 text-[11px] select-none">customsitesnepal.com/site/</span>
+                    <input
+                      type="text"
+                      value={site.slug}
+                      onChange={(e) => updateField('slug', e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, '-'))}
+                      className="flex-1 bg-transparent text-emerald-400 font-bold focus:outline-none text-xs ml-0.5"
+                    />
+                  </div>
+                </div>
+
+                <div>
+                  <label className="block text-slate-400 mb-1">Custom Customer Domain:</label>
+                  <div className="flex items-center bg-slate-950 px-3 py-2 rounded-xl border border-white/10 font-mono">
+                    <span className="text-slate-500 text-[11px] select-none">https://</span>
+                    <input
+                      type="text"
+                      placeholder="e.g. mummyandpapaanniversary.com"
+                      value={site.customDomain || ''}
+                      onChange={(e) => updateField('customDomain', e.target.value.toLowerCase())}
+                      className="flex-1 bg-transparent text-indigo-300 font-bold focus:outline-none text-xs ml-0.5"
+                    />
+                  </div>
+                </div>
               </div>
             </div>
 
@@ -353,7 +668,7 @@ export const BuilderStudio: React.FC<BuilderStudioProps> = ({
               </label>
               <input
                 type="text"
-                placeholder="e.g. Happy 21st Birthday, Aarav! 🎂"
+                placeholder="e.g. 5 Years of Pure Magic & Love 💍"
                 value={site.headline}
                 onChange={(e) => updateField('headline', e.target.value)}
                 className="w-full px-4 py-2.5 rounded-xl bg-slate-950 border border-white/10 text-sm text-white focus:outline-none focus:border-rose-400 font-semibold"
@@ -366,7 +681,7 @@ export const BuilderStudio: React.FC<BuilderStudioProps> = ({
               </label>
               <input
                 type="text"
-                placeholder="e.g. To another year of crazy adventures and endless laughter!"
+                placeholder="e.g. Celebrating every single moment and year spent holding your hand."
                 value={site.subheadline}
                 onChange={(e) => updateField('subheadline', e.target.value)}
                 className="w-full px-4 py-2.5 rounded-xl bg-slate-950 border border-white/10 text-sm text-white focus:outline-none focus:border-rose-400"
@@ -540,53 +855,278 @@ export const BuilderStudio: React.FC<BuilderStudioProps> = ({
           </div>
         )}
 
-        {/* Tab 3: Photos */}
-        {activeTab === 'photos' && (
+        {/* Tab 3: Chapter Milestones (FIX FOR IMAGE 2: Complete Chapter & Milestone Editing) */}
+        {activeTab === 'chapters' && (
           <div className="space-y-6 animate-fadeIn">
-            <div className="bg-slate-950 p-4 rounded-2xl border border-white/10 space-y-3">
-              <label className="block text-xs font-semibold text-slate-300 uppercase tracking-wider">
-                Add New Photo to Polaroid Wall
-              </label>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <input
-                  type="text"
-                  placeholder="Paste Image URL (Unsplash, Imgur, direct link)..."
-                  value={newPhotoUrl}
-                  onChange={(e) => setNewPhotoUrl(e.target.value)}
-                  className="px-4 py-2.5 rounded-xl bg-slate-900 border border-white/10 text-sm text-white focus:outline-none focus:border-rose-400"
-                />
-                <input
-                  type="text"
-                  placeholder="Photo Caption (e.g. Unforgettable trek in Pokhara! ✨)"
-                  value={newPhotoCaption}
-                  onChange={(e) => setNewPhotoCaption(e.target.value)}
-                  className="px-4 py-2.5 rounded-xl bg-slate-900 border border-white/10 text-sm text-white focus:outline-none focus:border-rose-400"
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between pb-3 border-b border-white/10 gap-3">
+              <div>
+                <h4 className="text-sm font-bold text-white flex items-center gap-2">
+                  <Clock className="w-4 h-4 text-rose-400" />
+                  Our Chapter Milestones & Story Timeline ⏳
+                </h4>
+                <p className="text-xs text-slate-400">
+                  Add and edit the chapters of your journey shown on the occasion website
+                </p>
+              </div>
+
+              <button
+                onClick={() => handleLoadOccasionMilestones(site.occasion)}
+                className="px-3.5 py-1.5 rounded-xl bg-rose-500/20 text-rose-300 border border-rose-500/40 hover:bg-rose-500/30 text-xs font-semibold flex items-center gap-1.5 transition-all self-start sm:self-auto"
+              >
+                <Sparkles className="w-3.5 h-3.5" />
+                <span>Reset to {site.occasion} chapters</span>
+              </button>
+            </div>
+
+            {/* Add New Milestone Card */}
+            <div className="bg-slate-950 p-4 sm:p-5 rounded-2xl border border-white/10 space-y-3">
+              <span className="text-xs font-bold text-slate-300 uppercase tracking-wider block">
+                + Add A New Chapter / Milestone
+              </span>
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div>
+                  <label className="block text-[11px] text-slate-400 mb-1">Date / Year Badge *</label>
+                  <input
+                    type="text"
+                    placeholder="e.g. 2018 or Nov 2021 or Today"
+                    value={newChapterDate}
+                    onChange={(e) => setNewChapterDate(e.target.value)}
+                    className="w-full px-3.5 py-2 rounded-xl bg-slate-900 border border-white/10 text-xs text-white focus:outline-none focus:border-rose-400 font-mono"
+                  />
+                </div>
+                <div className="sm:col-span-2">
+                  <label className="block text-[11px] text-slate-400 mb-1">Chapter Title *</label>
+                  <input
+                    type="text"
+                    placeholder="e.g. Where It All Began / First Trip to Pokhara"
+                    value={newChapterTitle}
+                    onChange={(e) => setNewChapterTitle(e.target.value)}
+                    className="w-full px-3.5 py-2 rounded-xl bg-slate-900 border border-white/10 text-xs text-white focus:outline-none focus:border-rose-400 font-semibold"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-[11px] text-slate-400 mb-1">Chapter Description & Memory *</label>
+                <textarea
+                  rows={2}
+                  placeholder="Describe this special moment, what happened, and why it is unforgettable..."
+                  value={newChapterDesc}
+                  onChange={(e) => setNewChapterDesc(e.target.value)}
+                  className="w-full px-3.5 py-2 rounded-xl bg-slate-900 border border-white/10 text-xs text-white focus:outline-none focus:border-rose-400 leading-relaxed"
                 />
               </div>
+
               <button
-                onClick={handleAddPhoto}
-                className="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-semibold text-xs flex items-center gap-1.5 transition-colors"
+                onClick={handleAddChapter}
+                className="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-semibold text-xs flex items-center gap-1.5 transition-colors shadow-md"
               >
-                <Plus className="w-4 h-4" />
-                <span>Add to Memory Wall</span>
+                <Plus className="w-3.5 h-3.5" />
+                <span>Add Milestone to Timeline</span>
               </button>
+            </div>
+
+            {/* List of Existing Chapters */}
+            <div className="space-y-3">
+              <span className="text-xs font-semibold text-slate-400 uppercase tracking-wider block">
+                Current Milestones ({site.timeline?.length || 0})
+              </span>
+
+              {site.timeline && site.timeline.length > 0 ? (
+                <div className="space-y-3">
+                  {site.timeline.map((chapter, idx) => (
+                    <div
+                      key={chapter.id || idx}
+                      className="p-4 rounded-2xl bg-slate-950 border border-white/10 flex flex-col sm:flex-row sm:items-start justify-between gap-3 group hover:border-rose-500/40 transition-colors"
+                    >
+                      {editingChapterId === chapter.id ? (
+                        <div className="w-full space-y-2">
+                          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                            <input
+                              type="text"
+                              defaultValue={chapter.date}
+                              id={`edit-date-${chapter.id}`}
+                              className="px-3 py-1.5 rounded-lg bg-slate-900 border border-white/20 text-xs text-white"
+                            />
+                            <input
+                              type="text"
+                              defaultValue={chapter.title}
+                              id={`edit-title-${chapter.id}`}
+                              className="sm:col-span-2 px-3 py-1.5 rounded-lg bg-slate-900 border border-white/20 text-xs text-white font-bold"
+                            />
+                          </div>
+                          <textarea
+                            rows={2}
+                            defaultValue={chapter.description}
+                            id={`edit-desc-${chapter.id}`}
+                            className="w-full px-3 py-1.5 rounded-lg bg-slate-900 border border-white/20 text-xs text-slate-200"
+                          />
+                          <div className="flex gap-2">
+                            <button
+                              onClick={() => {
+                                const d = (document.getElementById(`edit-date-${chapter.id}`) as HTMLInputElement)?.value;
+                                const t = (document.getElementById(`edit-title-${chapter.id}`) as HTMLInputElement)?.value;
+                                const desc = (document.getElementById(`edit-desc-${chapter.id}`) as HTMLTextAreaElement)?.value;
+                                handleUpdateChapter(chapter.id, { date: d, title: t, description: desc });
+                              }}
+                              className="px-3 py-1 rounded-lg bg-emerald-600 text-white text-xs font-bold"
+                            >
+                              Save Chapter
+                            </button>
+                            <button
+                              onClick={() => setEditingChapterId(null)}
+                              className="px-3 py-1 rounded-lg bg-white/10 text-slate-300 text-xs"
+                            >
+                              Cancel
+                            </button>
+                          </div>
+                        </div>
+                      ) : (
+                        <>
+                          <div className="space-y-1">
+                            <div className="flex items-center space-x-2">
+                              <span className="px-2 py-0.5 rounded-md bg-rose-500/20 text-rose-300 text-[10px] font-mono font-bold">
+                                {chapter.date}
+                              </span>
+                              <h5 className="text-sm font-bold text-white">{chapter.title}</h5>
+                            </div>
+                            <p className="text-xs text-slate-300 leading-relaxed pt-1">
+                              {chapter.description}
+                            </p>
+                          </div>
+
+                          <div className="flex items-center space-x-2 self-end sm:self-start shrink-0">
+                            <button
+                              onClick={() => setEditingChapterId(chapter.id)}
+                              className="p-1.5 rounded-lg bg-white/5 hover:bg-white/15 text-slate-300 hover:text-white transition-colors"
+                              title="Edit Chapter"
+                            >
+                              <Edit3 className="w-3.5 h-3.5" />
+                            </button>
+                            <button
+                              onClick={() => handleDeleteChapter(chapter.id)}
+                              className="p-1.5 rounded-lg bg-red-500/10 hover:bg-red-500/30 text-red-400 transition-colors"
+                              title="Delete Chapter"
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                            </button>
+                          </div>
+                        </>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <p className="text-xs text-slate-500 italic p-4 text-center bg-slate-950 rounded-2xl">
+                  No chapters added yet. Click "+ Add A New Chapter" above to start your story!
+                </p>
+              )}
+            </div>
+          </div>
+        )}
+
+        {/* Tab 4: Photos (FIX FOR IMAGE 5: Choose from Gallery/Files + Paste Image + Paste URL) */}
+        {activeTab === 'photos' && (
+          <div className="space-y-6 animate-fadeIn" onPaste={handlePasteImage}>
+            {/* Hidden device file input for mobile gallery & desktop files */}
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept="image/*"
+              multiple
+              onChange={handleFileUpload}
+              className="hidden"
+            />
+
+            {/* Modern Multi-Option Upload Dropzone */}
+            <div className="bg-slate-950 p-5 rounded-3xl border-2 border-dashed border-rose-500/30 hover:border-rose-500/60 transition-colors space-y-4">
+              <div className="text-center space-y-2">
+                <div className="w-12 h-12 rounded-2xl bg-rose-500/20 text-rose-400 flex items-center justify-center mx-auto shadow-md">
+                  <ImagePlus className="w-6 h-6" />
+                </div>
+                <h4 className="text-base font-bold text-white">Add Photos to Your Polaroid Memory Wall</h4>
+                <p className="text-xs text-slate-400 max-w-md mx-auto">
+                  Pick images from your <strong className="text-white">Mobile Gallery</strong>, <strong className="text-white">Desktop Photos/Files</strong>, or <strong className="text-white">Paste directly</strong> from clipboard!
+                </p>
+              </div>
+
+              {/* Action Buttons for Device Gallery & Clipboard Paste */}
+              <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
+                <button
+                  type="button"
+                  onClick={() => fileInputRef.current?.click()}
+                  className="px-5 py-2.5 rounded-xl bg-gradient-to-r from-rose-600 to-pink-600 hover:from-rose-500 hover:to-pink-500 text-white font-bold text-xs flex items-center gap-2 shadow-lg shadow-rose-600/30 transition-all transform hover:scale-105 active:scale-95 cursor-pointer"
+                >
+                  <Upload className="w-4 h-4" />
+                  <span>Choose from Gallery / My Files</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={handleClipboardPasteButtonClick}
+                  className="px-4 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-white font-semibold text-xs flex items-center gap-2 transition-all border border-white/10 cursor-pointer"
+                >
+                  <Clipboard className="w-4 h-4 text-rose-400" />
+                  <span>Paste Image (or Ctrl+V)</span>
+                </button>
+              </div>
+
+              {/* Optional Caption & URL fallback accordion */}
+              <div className="pt-3 border-t border-white/5 space-y-3">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-[11px] text-slate-400 mb-1">Optional Photo Caption</label>
+                    <input
+                      type="text"
+                      placeholder="e.g. Unforgettable trek in Pokhara! ✨"
+                      value={newPhotoCaption}
+                      onChange={(e) => setNewPhotoCaption(e.target.value)}
+                      className="w-full px-3.5 py-2 rounded-xl bg-slate-900 border border-white/10 text-xs text-white focus:outline-none focus:border-rose-400"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-[11px] text-slate-400 mb-1">Or Paste Image URL (Unsplash, Imgur, direct link)</label>
+                    <div className="flex gap-2">
+                      <input
+                        type="text"
+                        placeholder="https://images.unsplash.com/..."
+                        value={newPhotoUrl}
+                        onChange={(e) => setNewPhotoUrl(e.target.value)}
+                        className="flex-1 px-3.5 py-2 rounded-xl bg-slate-900 border border-white/10 text-xs text-white focus:outline-none focus:border-rose-400"
+                      />
+                      <button
+                        type="button"
+                        onClick={handleAddPhotoUrl}
+                        className="px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-white font-semibold text-xs shrink-0 cursor-pointer"
+                      >
+                        Add URL
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              </div>
             </div>
 
             {/* List of currently added photos */}
             <div>
-              <h4 className="text-xs font-semibold text-slate-400 uppercase tracking-wider mb-3">
-                Current Memories ({site.photos.length})
-              </h4>
+              <div className="flex items-center justify-between mb-3">
+                <h4 className="text-xs font-semibold text-slate-400 uppercase tracking-wider">
+                  Current Memory Wall Photos ({site.photos.length})
+                </h4>
+                <span className="text-[11px] text-slate-500">Polaroid cards in website</span>
+              </div>
+
               <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
                 {site.photos.map((photo) => (
-                  <div key={photo.id} className="bg-slate-950 rounded-2xl border border-white/10 p-3 relative group">
-                    <div className="aspect-[4/3] rounded-xl overflow-hidden bg-slate-800 mb-2">
+                  <div key={photo.id} className="bg-slate-950 rounded-2xl border border-white/10 p-3 relative group shadow-lg">
+                    <div className="aspect-[4/3] rounded-xl overflow-hidden bg-slate-900 mb-2">
                       <img src={photo.url} alt={photo.caption} className="w-full h-full object-cover" />
                     </div>
-                    <p className="text-xs text-slate-300 font-medium truncate">{photo.caption}</p>
+                    <p className="text-xs text-slate-300 font-medium truncate font-cursive text-sm">{photo.caption}</p>
                     <button
                       onClick={() => handleRemovePhoto(photo.id)}
-                      className="absolute top-4 right-4 p-1.5 rounded-full bg-red-600/80 text-white hover:bg-red-600 opacity-90 transition-opacity"
+                      className="absolute top-4 right-4 p-1.5 rounded-full bg-red-600/80 text-white hover:bg-red-600 transition-opacity shadow-md cursor-pointer"
                       title="Remove Photo"
                     >
                       <Trash2 className="w-3.5 h-3.5" />
@@ -598,7 +1138,7 @@ export const BuilderStudio: React.FC<BuilderStudioProps> = ({
           </div>
         )}
 
-        {/* Tab 4: Music & Audio */}
+        {/* Tab 5: Music & Audio */}
         {activeTab === 'music' && (
           <div className="space-y-6 animate-fadeIn">
             <div>
@@ -695,7 +1235,7 @@ export const BuilderStudio: React.FC<BuilderStudioProps> = ({
           </div>
         )}
 
-        {/* Tab 5: Domain & WhatsApp Order */}
+        {/* Tab 6: Custom Domain & WhatsApp Order */}
         {activeTab === 'domain' && (
           <div className="space-y-6 animate-fadeIn">
             <div>
@@ -720,9 +1260,9 @@ export const BuilderStudio: React.FC<BuilderStudioProps> = ({
               </label>
               <input
                 type="text"
-                placeholder="e.g. priyabirthday2026.com or rohitlovespriya.com"
+                placeholder="e.g. mummyandpapaanniversary.com"
                 value={site.customDomain || ''}
-                onChange={(e) => updateField('customDomain', e.target.value)}
+                onChange={(e) => updateField('customDomain', e.target.value.toLowerCase())}
                 className="w-full px-4 py-2.5 rounded-xl bg-slate-950 border border-white/10 text-sm text-white focus:outline-none focus:border-indigo-400 font-mono"
               />
               <div className="mt-2 flex items-center justify-between">
@@ -746,11 +1286,14 @@ export const BuilderStudio: React.FC<BuilderStudioProps> = ({
                 <p className="text-xs text-slate-300 mt-0.5">
                   Phone: <span className="font-bold text-emerald-400">+977 9866266021</span> • We create custom websites for special occasions
                 </p>
+                <p className="text-[11px] font-mono text-emerald-300/80 mt-1">
+                  Recipient: {site.recipientName || 'Special One'} • Slug: {site.slug} • Domain: {site.customDomain || 'Standard'}
+                </p>
               </div>
 
               <button
                 onClick={handleWhatsAppOrder}
-                className="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs flex items-center gap-2 shadow-lg shadow-emerald-600/30 transition-all shrink-0"
+                className="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs flex items-center gap-2 shadow-lg shadow-emerald-600/30 transition-all shrink-0 cursor-pointer"
               >
                 <Send className="w-4 h-4" />
                 <span>Confirm Order via WhatsApp</span>
@@ -759,7 +1302,7 @@ export const BuilderStudio: React.FC<BuilderStudioProps> = ({
           </div>
         )}
 
-        {/* Tab 6: Vue 3 Live Engine Interoperability */}
+        {/* Tab 7: Vue 3 Live Engine Interoperability */}
         {activeTab === 'vueEngine' && (
           <div className="space-y-4 animate-fadeIn">
             <VueContainer
