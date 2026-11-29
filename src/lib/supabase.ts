@@ -26,10 +26,42 @@ export interface OrderPayload {
 }
 
 /**
- * Saves or updates a site in the Supabase 'sites' table.
+ * Local Storage sync helpers for cross-tab instant state persistence
  */
-export async function saveSiteToSupabase(site: SiteData) {
+export function saveSiteToLocal(site: SiteData) {
   try {
+    localStorage.setItem(`customsites_site_${site.slug}`, JSON.stringify(site));
+    localStorage.setItem('customsites_current_site', JSON.stringify(site));
+  } catch (e) {
+    console.warn('LocalStorage save error:', e);
+  }
+}
+
+export function getSiteFromLocal(slug: string): SiteData | null {
+  try {
+    const clean = slug.trim().toLowerCase().replace(/^https?:\/\//, '').replace(/^\/site\//, '');
+    const data = localStorage.getItem(`customsites_site_${clean}`);
+    if (data) return JSON.parse(data);
+    const curr = localStorage.getItem('customsites_current_site');
+    if (curr) {
+      const parsed = JSON.parse(curr);
+      if (parsed.slug === clean) return parsed;
+    }
+  } catch (e) {
+    console.warn('LocalStorage read error:', e);
+  }
+  return null;
+}
+
+/**
+ * Saves or updates a site in the Supabase 'sites' table and local storage.
+ */
+export async function saveSiteToSupabase(site: SiteData, status?: 'published' | 'pending_review' | 'draft') {
+  // Always sync to local storage immediately so another tab on the same browser opens it right away
+  saveSiteToLocal(site);
+
+  try {
+    const siteStatus = status || site.status || 'published';
     const payload = {
       slug: site.slug,
       custom_domain: site.customDomain || null,
@@ -57,7 +89,7 @@ export async function saveSiteToSupabase(site: SiteData) {
       music_artist: site.musicArtist,
       auto_play_audio: site.autoPlayAudio,
       creator_phone: site.creatorPhone,
-      status: 'published',
+      status: siteStatus,
       updated_at: new Date().toISOString()
     };
 
@@ -79,12 +111,18 @@ export async function saveSiteToSupabase(site: SiteData) {
 }
 
 /**
- * Fetches a published site by slug or custom domain.
+ * Fetches a site by slug or custom domain from Supabase or localStorage.
  */
 export async function fetchSiteFromSupabase(slugOrDomain: string): Promise<SiteData | null> {
-  try {
-    const clean = slugOrDomain.trim().toLowerCase().replace(/^https?:\/\//, '');
+  const clean = slugOrDomain.trim().toLowerCase().replace(/^https?:\/\//, '').replace(/^\/site\//, '');
 
+  // 1. Instant check from localStorage
+  const localSite = getSiteFromLocal(clean);
+  if (localSite) {
+    return localSite;
+  }
+
+  try {
     const { data, error } = await supabase
       .from('sites')
       .select('*')
@@ -94,7 +132,7 @@ export async function fetchSiteFromSupabase(slugOrDomain: string): Promise<SiteD
 
     if (error || !data) return null;
 
-    return {
+    const siteData: SiteData = {
       id: data.id,
       slug: data.slug,
       customDomain: data.custom_domain,
@@ -122,8 +160,13 @@ export async function fetchSiteFromSupabase(slugOrDomain: string): Promise<SiteD
       musicArtist: data.music_artist || '',
       autoPlayAudio: data.auto_play_audio ?? false,
       creatorPhone: data.creator_phone || '+9779866266021',
+      status: (data.status as any) || 'published',
       createdAt: data.created_at
     };
+
+    // Save to local storage for instant future reads
+    saveSiteToLocal(siteData);
+    return siteData;
   } catch (err) {
     console.error('Error fetching site from Supabase:', err);
     return null;

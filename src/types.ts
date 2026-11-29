@@ -94,4 +94,6 @@ export interface SiteData {
   // Contact & Order Info
   creatorPhone: string;
   createdAt: string;
+  status?: 'draft' | 'pending_review' | 'published';
+  isPaid?: boolean;
 }

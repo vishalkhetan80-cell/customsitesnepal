@@ -33,15 +33,17 @@ import {
   Unlock,
   Download,
   Copy,
-  Share2
+  Share2,
+  X
 } from 'lucide-react';
 import { SiteData, OccasionType, ThemeConfig, PhotoItem, TimelineEvent, MusicSourceType } from '../types';
 import { DEFAULT_THEMES } from '../data/defaultThemes';
 import { VueContainer } from '../vue/VueContainer';
-import { saveSiteToSupabase } from '../lib/supabase';
+import { saveSiteToSupabase, saveSiteToLocal } from '../lib/supabase';
 
 interface BuilderStudioProps {
   site: SiteData;
+  isAdminMode?: boolean;
   onUpdateSite: (updated: SiteData) => void;
   onPreview: () => void;
   onOpenPinterestModal: () => void;
@@ -135,6 +137,7 @@ const getPresetMilestones = (occ: OccasionType, recipient: string): TimelineEven
 
 export const BuilderStudio: React.FC<BuilderStudioProps> = ({
   site,
+  isAdminMode = false,
   onUpdateSite,
   onPreview,
   onOpenPinterestModal,
@@ -145,6 +148,7 @@ export const BuilderStudio: React.FC<BuilderStudioProps> = ({
   const [newPhotoCaption, setNewPhotoCaption] = useState('');
   const [isSavingCloud, setIsSavingCloud] = useState(false);
   const [saveCloudSuccess, setSaveCloudSuccess] = useState(false);
+  const [isSubmittedModalOpen, setIsSubmittedModalOpen] = useState(false);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   // Chapter editing states
@@ -161,6 +165,11 @@ export const BuilderStudio: React.FC<BuilderStudioProps> = ({
   const [qrCodeDataUrl, setQrCodeDataUrl] = useState<string>('');
   const [copiedDirectLink, setCopiedDirectLink] = useState(false);
   const [isDomainPaid, setIsDomainPaid] = useState(false);
+
+  // Auto-save changes to localStorage so another tab on this browser opens it immediately
+  useEffect(() => {
+    saveSiteToLocal(site);
+  }, [site]);
 
   useEffect(() => {
     if (site.slug) {
@@ -201,6 +210,74 @@ export const BuilderStudio: React.FC<BuilderStudioProps> = ({
       `Once payment is confirmed, we will activate your custom domain (${site.customDomain || 'yourname.com'}) worldwide! 🚀`
     );
     window.open(`https://api.whatsapp.com/send?phone=9779866266021&text=${text}`, '_blank');
+  };
+
+  // Customer submit order function
+  const handleCustomerSubmitOrder = async () => {
+    setIsSavingCloud(true);
+    const updated = { ...site, status: 'pending_review' as const };
+    onUpdateSite(updated);
+    saveSiteToLocal(updated);
+    await saveSiteToSupabase(updated, 'pending_review');
+    setIsSavingCloud(false);
+    setIsSubmittedModalOpen(true);
+  };
+
+  // Open customer WhatsApp to send order to owner (+977 9866266021)
+  const openCustomerWhatsApp = () => {
+    const slugVal = site.slug || generateSlug(site.recipientName, site.occasion);
+    const domainVal = site.customDomain ? `\n• Desired Custom Domain: ${site.customDomain} (Locked until payment)` : '';
+    const adminEditUrl = typeof window !== 'undefined'
+      ? `${window.location.origin}/?edit=${slugVal}`
+      : `https://customsitesnepal.com/?edit=${slugVal}`;
+
+    const text = encodeURIComponent(
+      `Hello Customsitesnepal! 🚀\n` +
+      `I have created an occasion website and would like to confirm my order:\n` +
+      `• Recipient: ${site.recipientName || 'Special Person'}\n` +
+      `• Occasion: ${site.occasion}\n` +
+      `• Customer Phone: ${site.creatorPhone || '+977 98...'}\n` +
+      `• Request ID: ${slugVal}${domainVal}\n\n` +
+      `👉 Admin Edit Link:\n${adminEditUrl}\n\n` +
+      `Please check my design, share your payment details (eSewa / Khalti), and send me my Live Link & Gift QR Code once confirmed!`
+    );
+    window.open(`https://api.whatsapp.com/send?phone=9779866266021&text=${text}`, '_blank');
+  };
+
+  // Admin: Toggle approval status
+  const handleToggleApproval = async () => {
+    const newStatus = site.status === 'published' ? 'pending_review' : 'published';
+    const updated = { ...site, status: newStatus as any };
+    onUpdateSite(updated);
+    saveSiteToLocal(updated);
+    setIsSavingCloud(true);
+    await saveSiteToSupabase(updated, newStatus);
+    setIsSavingCloud(false);
+  };
+
+  // Admin: Deliver finalized live link and QR code to customer on WhatsApp
+  const handleDeliverToCustomerOnWhatsApp = async () => {
+    const updated = { ...site, status: 'published' as const };
+    onUpdateSite(updated);
+    saveSiteToLocal(updated);
+    await saveSiteToSupabase(updated, 'published');
+
+    const clientPhone = (site.creatorPhone || '').replace(/[^0-9]/g, '');
+    const targetPhone = clientPhone.length >= 10 ? clientPhone : '9779866266021';
+
+    const liveDirectUrl = typeof window !== 'undefined'
+      ? `${window.location.origin}/?site=${site.slug}`
+      : `https://customsitesnepal.com/?site=${site.slug}`;
+
+    const customDomainText = site.customDomain ? `\n🌐 Custom Domain: https://${site.customDomain.replace(/^https?:\/\//, '')}` : '';
+
+    const text = encodeURIComponent(
+      `Hello! 🎉 Your special occasion website for ${site.recipientName || 'your loved one'} has been polished, verified, and activated worldwide! 🚀\n\n` +
+      `🔗 Your Live Direct Link:\n${liveDirectUrl}${customDomainText}\n\n` +
+      `🎁 Open the link above or scan your Gift QR code to experience the website with background music, polaroid photo memories, sealed love letter, and secret scratch card!\n\n` +
+      `Thank you for choosing Customsitesnepal (+977 9866266021). Have an unforgettable celebration! ✨`
+    );
+    window.open(`https://api.whatsapp.com/send?phone=${targetPhone}&text=${text}`, '_blank');
   };
 
   // Update helper
@@ -479,6 +556,81 @@ export const BuilderStudio: React.FC<BuilderStudioProps> = ({
 
   return (
     <div className="max-w-6xl mx-auto px-4 py-8">
+      {/* Admin Workspace Toolbar when loaded in Editable Format (?edit=slug) */}
+      {isAdminMode && (
+        <div className="mb-8 p-5 rounded-3xl bg-gradient-to-r from-indigo-950 via-slate-900 to-purple-950 border-2 border-indigo-500/50 shadow-2xl space-y-4 animate-fadeIn">
+          <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 border-b border-white/10 pb-3">
+            <div>
+              <div className="flex items-center gap-2">
+                <span className="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold bg-indigo-500 text-white uppercase tracking-wider">
+                  👑 Owner Admin Mode
+                </span>
+                <span className="text-xs font-bold text-indigo-300">
+                  Editing Customer Request: <span className="font-mono text-emerald-400">{site.slug}</span>
+                </span>
+              </div>
+              <p className="text-xs text-slate-300 mt-1">
+                Recipient: <strong className="text-white">{site.recipientName || 'Valued Recipient'}</strong> • Occasion: <strong className="text-white capitalize">{site.occasion}</strong> • Customer Contact: <strong className="text-emerald-400 font-mono">{site.creatorPhone || 'Not provided'}</strong>
+              </p>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2">
+              {/* Approval status toggle */}
+              <button
+                type="button"
+                onClick={handleToggleApproval}
+                className={`px-3.5 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 transition-all cursor-pointer ${
+                  site.status === 'published'
+                    ? 'bg-emerald-600 text-white shadow-md shadow-emerald-600/30'
+                    : 'bg-amber-600 text-white shadow-md shadow-amber-600/30'
+                }`}
+                title="Toggle whether customer can view live website"
+              >
+                {site.status === 'published' ? <Check className="w-3.5 h-3.5" /> : <Lock className="w-3.5 h-3.5" />}
+                <span>{site.status === 'published' ? '✅ Status: Approved & Live' : '⏳ Status: Pending Review'}</span>
+              </button>
+
+              {/* Save changes to cloud */}
+              <button
+                type="button"
+                onClick={handleSaveToSupabase}
+                disabled={isSavingCloud}
+                className="px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs font-bold flex items-center gap-1.5 transition-all cursor-pointer"
+              >
+                {isSavingCloud ? <span className="animate-spin">⏳</span> : <Database className="w-3.5 h-3.5 text-emerald-400" />}
+                <span>{saveCloudSuccess ? 'Saved in Cloud!' : 'Save Edits'}</span>
+              </button>
+            </div>
+          </div>
+
+          <div className="flex flex-col sm:flex-row items-center justify-between gap-3 pt-1">
+            <p className="text-xs text-slate-300">
+              💡 As the owner, you can edit all text, chapters, photos, and songs below. Once verified, deliver the live link and gift QR code to the customer!
+            </p>
+
+            <div className="flex items-center gap-2 shrink-0">
+              <button
+                type="button"
+                onClick={onOpenDomainModal}
+                className="px-3.5 py-2 rounded-xl bg-indigo-600/40 hover:bg-indigo-600/60 text-indigo-200 border border-indigo-500/40 text-xs font-bold flex items-center gap-1.5 transition-all cursor-pointer"
+              >
+                <QrCode className="w-3.5 h-3.5 text-indigo-300" />
+                <span>View Link & QR</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={handleDeliverToCustomerOnWhatsApp}
+                className="px-4 py-2 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white text-xs font-bold flex items-center gap-1.5 shadow-lg shadow-emerald-600/30 transition-all cursor-pointer"
+              >
+                <Send className="w-3.5 h-3.5" />
+                <span>📲 Deliver to Customer on WhatsApp</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* Studio Header Bar */}
       <div className="flex flex-col md:flex-row md:items-center justify-between pb-6 mb-8 border-b border-white/10 gap-4">
         <div>
@@ -497,25 +649,36 @@ export const BuilderStudio: React.FC<BuilderStudioProps> = ({
         <div className="flex flex-wrap items-center gap-3">
           <button
             onClick={onOpenPinterestModal}
-            className="px-4 py-2 rounded-xl bg-pink-500/20 text-pink-300 border border-pink-500/30 hover:bg-pink-500/30 text-xs font-semibold flex items-center gap-2 transition-all shadow-sm"
+            className="px-4 py-2 rounded-xl bg-pink-500/20 text-pink-300 border border-pink-500/30 hover:bg-pink-500/30 text-xs font-semibold flex items-center gap-2 transition-all shadow-sm cursor-pointer"
           >
             <Palette className="w-4 h-4 text-pink-400" />
             <span>Import Pinterest Theme</span>
           </button>
 
-          <button
-            onClick={onOpenDomainModal}
-            className="px-4 py-2 rounded-xl bg-gradient-to-r from-emerald-600/30 to-teal-600/30 text-emerald-300 border border-emerald-500/40 hover:bg-emerald-600/40 text-xs font-bold flex items-center gap-2 transition-all shadow-sm cursor-pointer"
-            title="Get Direct Preview Link & QR Code (Send to Customer)"
-          >
-            <QrCode className="w-4 h-4 text-emerald-400" />
-            <span>📱 Direct Link & QR</span>
-          </button>
+          {/* Only Admin sees Direct Link & QR in top bar; Customer sees Request Payment QR */}
+          {isAdminMode ? (
+            <button
+              onClick={onOpenDomainModal}
+              className="px-4 py-2 rounded-xl bg-gradient-to-r from-emerald-600/30 to-teal-600/30 text-emerald-300 border border-emerald-500/40 hover:bg-emerald-600/40 text-xs font-bold flex items-center gap-2 transition-all shadow-sm cursor-pointer"
+              title="Get Direct Preview Link & QR Code (Admin)"
+            >
+              <QrCode className="w-4 h-4 text-emerald-400" />
+              <span>📱 Direct Link & QR</span>
+            </button>
+          ) : (
+            <button
+              onClick={handleCustomerSubmitOrder}
+              className="px-4 py-2 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white text-xs font-bold flex items-center gap-2 shadow-lg shadow-emerald-600/30 transition-all cursor-pointer"
+            >
+              <Send className="w-4 h-4" />
+              <span>🚀 Request Website & Payment QR</span>
+            </button>
+          )}
 
           <button
             onClick={handleSaveToSupabase}
             disabled={isSavingCloud}
-            className="px-4 py-2 rounded-xl bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 hover:bg-emerald-500/30 text-xs font-semibold flex items-center gap-2 transition-all shadow-sm"
+            className="px-4 py-2 rounded-xl bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 hover:bg-emerald-500/30 text-xs font-semibold flex items-center gap-2 transition-all shadow-sm cursor-pointer"
             title="Save to Supabase Database"
           >
             {isSavingCloud ? (
@@ -530,7 +693,7 @@ export const BuilderStudio: React.FC<BuilderStudioProps> = ({
 
           <button
             onClick={onPreview}
-            className="px-5 py-2.5 rounded-xl bg-gradient-to-r from-rose-500 to-pink-600 hover:from-rose-600 hover:to-pink-700 text-white text-xs font-bold flex items-center gap-2 shadow-lg shadow-rose-500/30 transition-all transform hover:scale-105 active:scale-95"
+            className="px-5 py-2.5 rounded-xl bg-gradient-to-r from-rose-500 to-pink-600 hover:from-rose-600 hover:to-pink-700 text-white text-xs font-bold flex items-center gap-2 shadow-lg shadow-rose-500/30 transition-all transform hover:scale-105 active:scale-95 cursor-pointer"
           >
             <Eye className="w-4 h-4" />
             <span>Launch Live Preview</span>
@@ -763,7 +926,7 @@ export const BuilderStudio: React.FC<BuilderStudioProps> = ({
             { id: 'photos', label: 'Photo Gallery 📸', icon: ImageIcon },
             { id: 'music', label: 'Music & Audio', icon: Music },
             { id: 'vueEngine', label: 'Vue 3 Live Engine', icon: Sparkles },
-            { id: 'domain', label: 'Custom Domain & QR 📱', icon: QrCode },
+            { id: 'domain', label: isAdminMode ? 'Admin: Domain & QR 📱' : 'Submit & Request QR 🚀', icon: isAdminMode ? QrCode : Send },
           ].map((tab) => {
             const Icon = tab.icon;
             const active = activeTab === tab.id;
@@ -871,25 +1034,39 @@ export const BuilderStudio: React.FC<BuilderStudioProps> = ({
 
               {/* Quick Direct Preview & QR Access */}
               <div className="pt-2 border-t border-white/10 flex flex-wrap items-center justify-between gap-2 text-xs">
-                <span className="text-slate-300 font-mono text-[11px] truncate max-w-sm">
-                  Direct Link: <strong className="text-emerald-400">{directPreviewUrl}</strong>
-                </span>
-                <div className="flex items-center gap-2">
-                  <button
-                    onClick={handleCopyDirectLink}
-                    className="px-2.5 py-1 rounded-lg bg-emerald-600/30 hover:bg-emerald-600/50 text-emerald-200 border border-emerald-500/40 text-[11px] font-bold flex items-center gap-1 cursor-pointer"
-                  >
-                    {copiedDirectLink ? <Check className="w-3 h-3 text-emerald-400" /> : <Copy className="w-3 h-3" />}
-                    <span>{copiedDirectLink ? 'Copied!' : 'Copy Direct Link'}</span>
-                  </button>
-                  <button
-                    onClick={() => setActiveTab('domain')}
-                    className="px-2.5 py-1 rounded-lg bg-white/10 hover:bg-white/20 text-slate-300 hover:text-white text-[11px] font-semibold flex items-center gap-1 cursor-pointer"
-                  >
-                    <QrCode className="w-3 h-3 text-indigo-400" />
-                    <span>View QR Code →</span>
-                  </button>
-                </div>
+                {isAdminMode ? (
+                  <>
+                    <span className="text-slate-300 font-mono text-[11px] truncate max-w-sm">
+                      Direct Link: <strong className="text-emerald-400">{directPreviewUrl}</strong>
+                    </span>
+                    <div className="flex items-center gap-2">
+                      <button
+                        onClick={handleCopyDirectLink}
+                        className="px-2.5 py-1 rounded-lg bg-emerald-600/30 hover:bg-emerald-600/50 text-emerald-200 border border-emerald-500/40 text-[11px] font-bold flex items-center gap-1 cursor-pointer"
+                      >
+                        {copiedDirectLink ? <Check className="w-3 h-3 text-emerald-400" /> : <Copy className="w-3 h-3" />}
+                        <span>{copiedDirectLink ? 'Copied!' : 'Copy Direct Link'}</span>
+                      </button>
+                      <button
+                        onClick={() => setActiveTab('domain')}
+                        className="px-2.5 py-1 rounded-lg bg-white/10 hover:bg-white/20 text-slate-300 hover:text-white text-[11px] font-semibold flex items-center gap-1 cursor-pointer"
+                      >
+                        <QrCode className="w-3 h-3 text-indigo-400" />
+                        <span>View QR Code →</span>
+                      </button>
+                    </div>
+                  </>
+                ) : (
+                  <>
+                    <span className="text-slate-400 font-mono text-[11px] truncate max-w-sm">
+                      Website Slug: <strong className="text-emerald-400">{site.slug}</strong>
+                    </span>
+                    <span className="text-amber-400 text-[11px] font-semibold flex items-center gap-1">
+                      <Lock className="w-3.5 h-3.5" />
+                      <span>Gift QR Code & Live Link delivered after payment confirmation</span>
+                    </span>
+                  </>
+                )}
               </div>
             </div>
 
@@ -1466,180 +1643,221 @@ export const BuilderStudio: React.FC<BuilderStudioProps> = ({
           </div>
         )}
 
-        {/* Tab 6: Custom Domain & WhatsApp Order */}
+        {/* Tab 6: Custom Domain & QR / Order Submission */}
         {activeTab === 'domain' && (
           <div className="space-y-6 animate-fadeIn">
-            {/* Section 1: Direct Preview Link & QR Code (Send to Customer First) */}
-            <div className="bg-slate-950 p-5 rounded-2xl border border-emerald-500/30 space-y-4 shadow-lg">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <label className="text-xs font-bold text-emerald-400 uppercase tracking-wider flex items-center gap-1.5">
-                  <Sparkles className="w-4 h-4" />
-                  1. Direct Preview Link & QR Code (Send to Customer First)
-                </label>
-                <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
-                  Ready to Share
-                </span>
-              </div>
+            {isAdminMode ? (
+              /* --- ADMIN / OWNER WORKSPACE VIEW --- */
+              <div className="space-y-6">
+                {/* Section 1: Direct Preview Link & QR Code (Admin Full Access) */}
+                <div className="bg-slate-950 p-5 rounded-2xl border border-emerald-500/30 space-y-4 shadow-lg">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <label className="text-xs font-bold text-emerald-400 uppercase tracking-wider flex items-center gap-1.5">
+                      <Sparkles className="w-4 h-4" />
+                      1. Direct Preview Link & QR Code (Owner Management)
+                    </label>
+                    <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
+                      Owner Access
+                    </span>
+                  </div>
 
-              <p className="text-xs text-slate-300 leading-relaxed">
-                Send this <strong>Direct Preview Link</strong> and <strong>Gift QR Code</strong> to your customer. They can immediately experience the interactive website with background music, polaroid photo memories, heartfelt letters, and secret scratch card surprises before payment.
-              </p>
+                  <p className="text-xs text-slate-300 leading-relaxed">
+                    This is your customer's live preview link and printable QR code. After confirming payment, you can download the PNG or send it directly to your customer on WhatsApp.
+                  </p>
 
-              {/* Direct Preview Link Field */}
-              <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 bg-slate-900 p-2.5 rounded-xl border border-white/10 font-mono text-xs sm:text-sm">
-                <span className="text-emerald-400 font-bold truncate flex-1 px-2 select-all">
-                  {directPreviewUrl}
-                </span>
-                <div className="flex items-center gap-2 shrink-0">
-                  <button
-                    onClick={handleCopyDirectLink}
-                    className="px-3.5 py-2 rounded-lg bg-emerald-600/30 hover:bg-emerald-600/50 text-emerald-200 border border-emerald-500/40 text-xs font-bold flex items-center gap-1.5 transition-all cursor-pointer"
-                  >
-                    {copiedDirectLink ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
-                    <span>{copiedDirectLink ? 'Copied Link!' : 'Copy Direct Link'}</span>
-                  </button>
-                  <a
-                    href={directPreviewUrl}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="p-2 rounded-lg bg-white/10 hover:bg-white/20 text-slate-300 hover:text-white transition-colors"
-                    title="Open Direct Preview"
-                  >
-                    <ExternalLink className="w-4 h-4" />
-                  </a>
+                  {/* Direct Preview Link Field */}
+                  <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 bg-slate-900 p-2.5 rounded-xl border border-white/10 font-mono text-xs sm:text-sm">
+                    <span className="text-emerald-400 font-bold truncate flex-1 px-2 select-all">
+                      {directPreviewUrl}
+                    </span>
+                    <div className="flex items-center gap-2 shrink-0">
+                      <button
+                        onClick={handleCopyDirectLink}
+                        className="px-3.5 py-2 rounded-lg bg-emerald-600/30 hover:bg-emerald-600/50 text-emerald-200 border border-emerald-500/40 text-xs font-bold flex items-center gap-1.5 transition-all cursor-pointer"
+                      >
+                        {copiedDirectLink ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
+                        <span>{copiedDirectLink ? 'Copied Link!' : 'Copy Direct Link'}</span>
+                      </button>
+                      <a
+                        href={directPreviewUrl}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="p-2 rounded-lg bg-white/10 hover:bg-white/20 text-slate-300 hover:text-white transition-colors"
+                        title="Open Direct Preview"
+                      >
+                        <ExternalLink className="w-4 h-4" />
+                      </a>
+                    </div>
+                  </div>
+
+                  {/* QR Code and Actions */}
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-5 items-center pt-3 border-t border-white/10">
+                    <div className="space-y-3">
+                      <div>
+                        <h4 className="text-xs font-bold text-white uppercase tracking-wider flex items-center gap-1.5">
+                          <QrCode className="w-4 h-4 text-emerald-400" />
+                          Gift Hamper QR Code (Instant Scan)
+                        </h4>
+                        <p className="text-[11px] text-slate-400 mt-1 leading-relaxed">
+                          This QR code automatically opens the direct preview link. Print this onto gift cards, envelopes, cake tags, or deliver the PNG to your customer on WhatsApp!
+                        </p>
+                      </div>
+
+                      <div className="flex flex-wrap gap-2">
+                        <button
+                          onClick={downloadQrCode}
+                          className="px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer"
+                        >
+                          <Download className="w-3.5 h-3.5 text-yellow-400" />
+                          <span>Download QR Code (PNG)</span>
+                        </button>
+                        <button
+                          onClick={handleDeliverToCustomerOnWhatsApp}
+                          className="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold flex items-center gap-1.5 transition-colors shadow-md shadow-emerald-600/20 cursor-pointer"
+                        >
+                          <Send className="w-3.5 h-3.5" />
+                          <span>Deliver Link & QR to Customer</span>
+                        </button>
+                      </div>
+                    </div>
+
+                    <div className="flex flex-col items-center sm:items-end">
+                      {qrCodeDataUrl ? (
+                        <div className="p-3 bg-white rounded-2xl shadow-xl text-center border-2 border-emerald-500/40">
+                          <img src={qrCodeDataUrl} alt="Gift QR Code" className="w-32 h-32 mx-auto" />
+                          <p className="text-[10px] text-slate-900 font-bold mt-1">Scan for Live Surprise</p>
+                        </div>
+                      ) : (
+                        <div className="w-32 h-32 bg-slate-900 rounded-2xl flex items-center justify-center text-xs text-slate-500">
+                          Generating QR...
+                        </div>
+                      )}
+                    </div>
+                  </div>
                 </div>
-              </div>
 
-              {/* QR Code and Actions */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-5 items-center pt-3 border-t border-white/10">
-                <div className="space-y-3">
+                {/* Section 2: Custom Branded Domain (.com) */}
+                <div className="bg-slate-950 p-5 rounded-2xl border border-white/10 space-y-4">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <label className="text-xs font-bold text-slate-200 uppercase tracking-wider flex items-center gap-1.5">
+                      <Globe className="w-4 h-4 text-indigo-400" />
+                      2. Custom Branded Domain (.com) — 🔒 Locked Until Payment
+                    </label>
+                    <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold border flex items-center gap-1 ${
+                      isDomainPaid 
+                        ? 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40' 
+                        : 'bg-amber-500/20 text-amber-300 border-amber-500/40'
+                    }`}>
+                      {isDomainPaid ? <Unlock className="w-3 h-3" /> : <Lock className="w-3 h-3" />}
+                      <span>{isDomainPaid ? 'Domain Unlocked (Paid)' : 'Hidden From Customer (Locked)'}</span>
+                    </span>
+                  </div>
+
                   <div>
-                    <h4 className="text-xs font-bold text-white uppercase tracking-wider flex items-center gap-1.5">
-                      <QrCode className="w-4 h-4 text-emerald-400" />
-                      Gift Hamper QR Code (Instant Scan)
-                    </h4>
-                    <p className="text-[11px] text-slate-400 mt-1 leading-relaxed">
-                      This QR code automatically opens the direct preview link above. Print this onto gift cards, envelopes, cake tags, or send the PNG directly to your customer on WhatsApp!
-                    </p>
+                    <label className="block text-xs font-semibold text-slate-300 mb-1.5">
+                      Desired Custom Domain (e.g. yourname.com)
+                    </label>
+                    <div className="flex flex-col sm:flex-row gap-2">
+                      <input
+                        type="text"
+                        placeholder="e.g. mummyandpapaanniversary.com"
+                        value={site.customDomain || ''}
+                        onChange={(e) => updateField('customDomain', e.target.value.toLowerCase())}
+                        className="flex-1 px-4 py-2.5 rounded-xl bg-slate-900 border border-white/10 text-sm text-white focus:outline-none focus:border-indigo-400 font-mono"
+                      />
+                      <button
+                        onClick={onOpenDomainModal}
+                        className="px-4 py-2.5 rounded-xl bg-indigo-600/30 hover:bg-indigo-600/50 text-indigo-200 border border-indigo-500/40 text-xs font-bold flex items-center justify-center gap-1.5 transition-all shrink-0 cursor-pointer"
+                      >
+                        <Globe className="w-3.5 h-3.5 text-indigo-400" />
+                        <span>Open Domain & DNS Manager →</span>
+                      </button>
+                    </div>
                   </div>
 
-                  <div className="flex flex-wrap gap-2">
+                  {/* Owner Payment Switch */}
+                  <div className="p-3 bg-black/40 rounded-xl border border-white/10 flex items-center justify-between">
+                    <div>
+                      <span className="text-xs font-bold text-white block">Owner Payment Switch</span>
+                      <p className="text-[10px] text-slate-400">Toggle once the customer pays via eSewa / Khalti (+977 9866266021)</p>
+                    </div>
                     <button
-                      onClick={downloadQrCode}
-                      className="px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer"
+                      type="button"
+                      onClick={() => setIsDomainPaid(!isDomainPaid)}
+                      className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer ${
+                        isDomainPaid
+                          ? 'bg-emerald-600 text-white shadow-md shadow-emerald-600/30'
+                          : 'bg-white/10 text-slate-300 hover:bg-white/20'
+                      }`}
                     >
-                      <Download className="w-3.5 h-3.5 text-yellow-400" />
-                      <span>Download QR Code (PNG)</span>
-                    </button>
-                    <button
-                      onClick={sharePreviewViaWhatsApp}
-                      className="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold flex items-center gap-1.5 transition-colors shadow-md shadow-emerald-600/20 cursor-pointer"
-                    >
-                      <Send className="w-3.5 h-3.5" />
-                      <span>Share Preview via WhatsApp</span>
+                      {isDomainPaid ? <Unlock className="w-3.5 h-3.5" /> : <Lock className="w-3.5 h-3.5" />}
+                      <span>{isDomainPaid ? 'Payment Confirmed (Unlocked)' : 'Mark Paid & Unlock'}</span>
                     </button>
                   </div>
                 </div>
-
-                <div className="flex flex-col items-center sm:items-end">
-                  {qrCodeDataUrl ? (
-                    <div className="p-3 bg-white rounded-2xl shadow-xl text-center border-2 border-emerald-500/40">
-                      <img src={qrCodeDataUrl} alt="Gift QR Code" className="w-32 h-32 mx-auto" />
-                      <p className="text-[10px] text-slate-900 font-bold mt-1">Scan for Live Surprise</p>
-                    </div>
-                  ) : (
-                    <div className="w-32 h-32 bg-slate-900 rounded-2xl flex items-center justify-center text-xs text-slate-500">
-                      Generating QR...
-                    </div>
-                  )}
-                </div>
               </div>
-            </div>
-
-            {/* Section 2: Custom Branded Domain (.com) — 🔒 Locked Until Payment */}
-            <div className="bg-slate-950 p-5 rounded-2xl border border-white/10 space-y-4">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <label className="text-xs font-bold text-slate-200 uppercase tracking-wider flex items-center gap-1.5">
-                  <Globe className="w-4 h-4 text-indigo-400" />
-                  2. Custom Branded Domain (.com) — 🔒 Locked Until Payment
-                </label>
-                <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold border flex items-center gap-1 ${
-                  isDomainPaid 
-                    ? 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40' 
-                    : 'bg-amber-500/20 text-amber-300 border-amber-500/40'
-                }`}>
-                  {isDomainPaid ? <Unlock className="w-3 h-3" /> : <Lock className="w-3 h-3" />}
-                  <span>{isDomainPaid ? 'Domain Unlocked (Paid)' : 'Hidden From Customer (Locked)'}</span>
-                </span>
-              </div>
-
-              {!isDomainPaid ? (
-                <div className="p-3.5 rounded-xl bg-amber-500/10 border border-amber-500/30 text-amber-200 text-xs space-y-1">
-                  <div className="flex items-center gap-1.5 font-bold text-amber-300">
-                    <Lock className="w-3.5 h-3.5 shrink-0" />
-                    <span>Domain Stays Hidden From Customer Until Payment</span>
+            ) : (
+              /* --- CUSTOMER SUBMISSION VIEW (LINK & QR ARE LOCKED) --- */
+              <div className="bg-slate-950 p-6 sm:p-8 rounded-3xl border border-rose-500/30 space-y-6 shadow-2xl">
+                <div className="flex items-center space-x-3">
+                  <div className="w-12 h-12 rounded-2xl bg-rose-500/20 text-rose-400 flex items-center justify-center border border-rose-500/30">
+                    <Lock className="w-6 h-6" />
                   </div>
-                  <p className="text-[11px] text-slate-300 leading-relaxed">
-                    When customers view the website or send an inquiry, the custom domain is withheld. Only share the <strong>Direct Preview Link</strong> and <strong>QR Code</strong> first. After receiving payment via eSewa, Khalti, or Fonepay to <strong>+977 9866266021</strong>, toggle "Mark as Paid & Unlock" below to activate and deliver the custom domain!
+                  <div>
+                    <h3 className="text-xl sm:text-2xl font-bold text-white">Submit Website & Request Gift QR Code</h3>
+                    <p className="text-xs text-slate-400">Your design is reviewed and activated by our team at Customsitesnepal</p>
+                  </div>
+                </div>
+
+                <div className="p-4 rounded-2xl bg-rose-950/20 border border-rose-500/30 text-rose-200 text-xs space-y-2">
+                  <div className="flex items-center gap-2 font-bold text-rose-300 text-sm">
+                    <Sparkles className="w-4 h-4 text-rose-400" />
+                    <span>How Customsitesnepal Surprise Delivery Works</span>
+                  </div>
+                  <p className="text-xs text-slate-300 leading-relaxed">
+                    To protect your occasion surprise and ensure premium quality (music streaming, HD photo polaroids, animated letters), your website is submitted directly to our design team. Once you send us your request and confirm payment via eSewa / Khalti (+977 9866266021), we deliver your exclusive Gift QR Code and Live Direct Link directly to your WhatsApp!
                   </p>
                 </div>
-              ) : (
-                <div className="p-3.5 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-200 text-xs space-y-1">
-                  <div className="flex items-center gap-1.5 font-bold text-emerald-300">
-                    <Check className="w-3.5 h-3.5 shrink-0" />
-                    <span>Payment Confirmed! Custom Domain Unlocked</span>
+
+                <div className="space-y-2">
+                  <label className="block text-xs font-semibold text-slate-300">
+                    Your Phone / WhatsApp Number *
+                  </label>
+                  <div className="relative">
+                    <PhoneCall className="w-4 h-4 text-slate-500 absolute left-3.5 top-3" />
+                    <input
+                      type="tel"
+                      placeholder="e.g. 9801055669"
+                      value={site.creatorPhone || ''}
+                      onChange={(e) => updateField('creatorPhone', e.target.value)}
+                      className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-slate-900 border border-white/10 text-sm text-white focus:outline-none focus:border-rose-400 font-mono"
+                    />
                   </div>
-                  <p className="text-[11px] text-slate-300 leading-relaxed">
-                    Custom domain is unlocked and ready to be delivered to the client: <strong className="text-emerald-400 font-mono">https://{site.customDomain || 'customdomain.com'}</strong>
+                  <p className="text-[11px] text-slate-400">
+                    We will send your Live Link, Gift QR Code (PNG), and payment confirmation directly to this WhatsApp number.
                   </p>
                 </div>
-              )}
 
-              {/* Desired Domain Input */}
-              <div>
-                <label className="block text-xs font-semibold text-slate-300 mb-1.5">
-                  Desired Custom Domain (e.g. yourname.com)
-                </label>
-                <div className="flex flex-col sm:flex-row gap-2">
-                  <input
-                    type="text"
-                    placeholder="e.g. mummyandpapaanniversary.com"
-                    value={site.customDomain || ''}
-                    onChange={(e) => updateField('customDomain', e.target.value.toLowerCase())}
-                    className="flex-1 px-4 py-2.5 rounded-xl bg-slate-900 border border-white/10 text-sm text-white focus:outline-none focus:border-indigo-400 font-mono"
-                  />
-                  <button
-                    onClick={onOpenDomainModal}
-                    className="px-4 py-2.5 rounded-xl bg-indigo-600/30 hover:bg-indigo-600/50 text-indigo-200 border border-indigo-500/40 text-xs font-bold flex items-center justify-center gap-1.5 transition-all shrink-0 cursor-pointer"
-                  >
-                    <Globe className="w-3.5 h-3.5 text-indigo-400" />
-                    <span>Open Domain & DNS Manager →</span>
-                  </button>
+                <div className="p-4 rounded-2xl bg-black/40 border border-white/10 text-xs font-mono space-y-1.5">
+                  <div className="flex justify-between"><span className="text-slate-400">Recipient:</span> <strong className="text-white">{site.recipientName || 'Special One'}</strong></div>
+                  <div className="flex justify-between"><span className="text-slate-400">Occasion:</span> <strong className="text-white capitalize">{site.occasion}</strong></div>
+                  <div className="flex justify-between"><span className="text-slate-400">Request Slug:</span> <strong className="text-emerald-400">{site.slug}</strong></div>
+                  <div className="flex justify-between"><span className="text-slate-400">Gift QR & Link:</span> <strong className="text-amber-400">🔒 Locked (Delivered After Payment)</strong></div>
                 </div>
-              </div>
 
-              {/* Owner Payment Switch */}
-              <div className="p-3 bg-black/40 rounded-xl border border-white/10 flex items-center justify-between">
-                <div>
-                  <span className="text-xs font-bold text-white block">Owner Payment Switch</span>
-                  <p className="text-[10px] text-slate-400">Toggle once the customer pays via eSewa / Khalti (+977 9866266021)</p>
-                </div>
                 <button
                   type="button"
-                  onClick={() => setIsDomainPaid(!isDomainPaid)}
-                  className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer ${
-                    isDomainPaid
-                      ? 'bg-emerald-600 text-white shadow-md shadow-emerald-600/30'
-                      : 'bg-white/10 text-slate-300 hover:bg-white/20'
-                  }`}
+                  onClick={handleCustomerSubmitOrder}
+                  disabled={isSavingCloud}
+                  className="w-full py-3.5 rounded-2xl bg-gradient-to-r from-rose-600 via-pink-600 to-rose-600 hover:from-rose-500 hover:to-pink-500 text-white font-bold text-sm shadow-xl shadow-rose-600/30 transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
                 >
-                  {isDomainPaid ? <Unlock className="w-3.5 h-3.5" /> : <Lock className="w-3.5 h-3.5" />}
-                  <span>{isDomainPaid ? 'Payment Confirmed (Unlocked)' : 'Mark Paid & Unlock'}</span>
+                  <Send className="w-4 h-4" />
+                  <span>{isSavingCloud ? 'Saving Website...' : '🚀 Submit Website & Request Payment QR (WhatsApp)'}</span>
                 </button>
               </div>
-            </div>
+            )}
 
-            {/* Customsitesnepal Hotline & Direct Service Launch */}
+            {/* Customsitesnepal Hotline */}
             <div className="p-5 rounded-2xl bg-gradient-to-r from-emerald-950/40 via-slate-900 to-indigo-950/40 border border-emerald-500/30 flex flex-col sm:flex-row items-center justify-between gap-4">
               <div>
                 <h4 className="text-sm font-bold text-white flex items-center gap-2">
@@ -1650,16 +1868,16 @@ export const BuilderStudio: React.FC<BuilderStudioProps> = ({
                   Phone: <span className="font-bold text-emerald-400">+977 9866266021</span> • We create custom websites for special occasions
                 </p>
                 <p className="text-[11px] font-mono text-emerald-300/80 mt-1">
-                  Recipient: {site.recipientName || 'Special One'} • Slug: {site.slug} • Domain Status: {isDomainPaid ? 'Unlocked' : 'Locked (Pending Payment)'}
+                  Recipient: {site.recipientName || 'Special One'} • Slug: {site.slug} • Status: {site.status === 'published' ? 'Active' : 'Pending Review'}
                 </p>
               </div>
 
               <button
-                onClick={handleWhatsAppOrder}
+                onClick={openCustomerWhatsApp}
                 className="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs flex items-center gap-2 shadow-lg shadow-emerald-600/30 transition-all shrink-0 cursor-pointer"
               >
                 <Send className="w-4 h-4" />
-                <span>Confirm Order via WhatsApp</span>
+                <span>Chat on WhatsApp (+977 9866266021)</span>
               </button>
             </div>
           </div>
@@ -1692,6 +1910,57 @@ export const BuilderStudio: React.FC<BuilderStudioProps> = ({
           </div>
         )}
       </div>
+
+      {/* Order Submitted Confirmation Modal (Customer View) */}
+      {isSubmittedModalOpen && (
+        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-md flex items-center justify-center p-4">
+          <div className="bg-slate-900 border border-white/15 rounded-3xl p-6 sm:p-8 max-w-lg w-full shadow-2xl relative animate-fadeIn text-center space-y-4 text-slate-100">
+            <button
+              onClick={() => setIsSubmittedModalOpen(false)}
+              className="absolute top-5 right-5 p-2 rounded-full bg-white/10 hover:bg-white/20 text-slate-400 hover:text-white transition-colors cursor-pointer"
+            >
+              <X className="w-5 h-5" />
+            </button>
+
+            <div className="w-16 h-16 rounded-full bg-emerald-500/20 text-emerald-400 flex items-center justify-center mx-auto border-2 border-emerald-400">
+              <Check className="w-8 h-8" />
+            </div>
+
+            <h3 className="text-2xl font-bold text-white">Website Saved & Submitted!</h3>
+            <p className="text-xs sm:text-sm text-slate-300 max-w-sm mx-auto leading-relaxed">
+              Your occasion website for <strong className="text-white">{site.recipientName || 'your loved one'}</strong> is securely saved in our system. Send us a message on WhatsApp to confirm payment via eSewa / Khalti and receive your live link & Gift QR code!
+            </p>
+
+            <div className="p-3.5 bg-black/50 rounded-2xl border border-white/10 text-xs text-left font-mono space-y-1.5">
+              <div className="flex justify-between"><span className="text-slate-400">Recipient:</span> <strong className="text-white">{site.recipientName}</strong></div>
+              <div className="flex justify-between"><span className="text-slate-400">Occasion:</span> <strong className="text-white capitalize">{site.occasion}</strong></div>
+              <div className="flex justify-between"><span className="text-slate-400">Order Slug:</span> <strong className="text-emerald-400">{site.slug}</strong></div>
+              <div className="flex justify-between"><span className="text-slate-400">Status:</span> <strong className="text-amber-400">🔒 Awaiting Payment Confirmation</strong></div>
+            </div>
+
+            <div className="pt-2 flex flex-col sm:flex-row justify-center gap-3">
+              <button
+                type="button"
+                onClick={() => setIsSubmittedModalOpen(false)}
+                className="px-5 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs font-semibold transition-colors cursor-pointer"
+              >
+                Continue Editing
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setIsSubmittedModalOpen(false);
+                  openCustomerWhatsApp();
+                }}
+                className="px-6 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold transition-all shadow-lg shadow-emerald-600/30 flex items-center justify-center gap-2 cursor-pointer"
+              >
+                <Send className="w-4 h-4" />
+                <span>Open WhatsApp to Confirm (+977 9866266021)</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };
