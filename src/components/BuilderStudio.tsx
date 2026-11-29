@@ -1,4 +1,5 @@
-import React, { useState, useRef } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
+import QRCode from 'qrcode';
 import { 
   Sparkles, 
   Palette, 
@@ -26,7 +27,13 @@ import {
   Calendar,
   Edit3,
   Bookmark,
-  ExternalLink
+  ExternalLink,
+  QrCode,
+  Lock,
+  Unlock,
+  Download,
+  Copy,
+  Share2
 } from 'lucide-react';
 import { SiteData, OccasionType, ThemeConfig, PhotoItem, TimelineEvent, MusicSourceType } from '../types';
 import { DEFAULT_THEMES } from '../data/defaultThemes';
@@ -145,6 +152,56 @@ export const BuilderStudio: React.FC<BuilderStudioProps> = ({
   const [newChapterTitle, setNewChapterTitle] = useState('');
   const [newChapterDesc, setNewChapterDesc] = useState('');
   const [editingChapterId, setEditingChapterId] = useState<string | null>(null);
+
+  // Direct Preview Link & QR Code States (Share with Customer First)
+  const directPreviewUrl = typeof window !== 'undefined'
+    ? `${window.location.origin}/?site=${site.slug}`
+    : `https://customsitesnepal.com/?site=${site.slug}`;
+
+  const [qrCodeDataUrl, setQrCodeDataUrl] = useState<string>('');
+  const [copiedDirectLink, setCopiedDirectLink] = useState(false);
+  const [isDomainPaid, setIsDomainPaid] = useState(false);
+
+  useEffect(() => {
+    if (site.slug) {
+      QRCode.toDataURL(directPreviewUrl, {
+        width: 320,
+        margin: 2,
+        color: {
+          dark: '#0f172a',
+          light: '#ffffff',
+        },
+      }).then((url) => {
+        setQrCodeDataUrl(url);
+      }).catch((err) => {
+        console.error('QR generation error:', err);
+      });
+    }
+  }, [site.slug, directPreviewUrl]);
+
+  const handleCopyDirectLink = () => {
+    navigator.clipboard.writeText(directPreviewUrl);
+    setCopiedDirectLink(true);
+    setTimeout(() => setCopiedDirectLink(false), 2000);
+  };
+
+  const downloadQrCode = () => {
+    if (!qrCodeDataUrl) return;
+    const link = document.createElement('a');
+    link.download = `${site.slug || 'customsitesnepal'}-gift-qrcode.png`;
+    link.href = qrCodeDataUrl;
+    link.click();
+  };
+
+  const sharePreviewViaWhatsApp = () => {
+    const text = encodeURIComponent(
+      `Hello! 🎉 Your special occasion website for ${site.recipientName || 'your loved one'} is ready for preview!\n\n` +
+      `🔗 Direct Preview Link:\n${directPreviewUrl}\n\n` +
+      `Tap the link above to view your website with music, photos, envelope letter, and secret scratch card! ✨\n` +
+      `Once payment is confirmed, we will activate your custom domain (${site.customDomain || 'yourname.com'}) worldwide! 🚀`
+    );
+    window.open(`https://api.whatsapp.com/send?phone=9779866266021&text=${text}`, '_blank');
+  };
 
   // Update helper
   const updateField = <K extends keyof SiteData>(field: K, value: SiteData[K]) => {
@@ -405,7 +462,7 @@ export const BuilderStudio: React.FC<BuilderStudioProps> = ({
     const slugVal = site.slug || generateSlug(site.recipientName, site.occasion);
     const domainVal = site.customDomain || generateDomain(site.recipientName, site.occasion);
     const text = encodeURIComponent(
-      `Hello Customsitesnepal! 🚀\nI created an occasion website:\nRecipient: ${site.recipientName || 'Special Person'}\nOccasion: ${site.occasion}\nSlug: ${slugVal}\nCustom Domain: ${domainVal}\nPlease confirm hosting and launch! My contact: ${site.creatorPhone || '+9779866266021'}`
+      `Hello Customsitesnepal! 🚀\nI created an occasion website:\nRecipient: ${site.recipientName || 'Special Person'}\nOccasion: ${site.occasion}\nSlug: ${slugVal}\nDesired Custom Domain: ${domainVal} (🔒 Reserved - Locked until payment)\nPlease send me the Direct Preview Link, QR Code, and payment details! My contact: ${site.creatorPhone || '+9779866266021'}`
     );
     window.open(`https://api.whatsapp.com/send?phone=9779866266021&text=${text}`, '_blank');
   };
@@ -448,10 +505,11 @@ export const BuilderStudio: React.FC<BuilderStudioProps> = ({
 
           <button
             onClick={onOpenDomainModal}
-            className="px-4 py-2 rounded-xl bg-indigo-500/20 text-indigo-300 border border-indigo-500/30 hover:bg-indigo-500/30 text-xs font-semibold flex items-center gap-2 transition-all shadow-sm"
+            className="px-4 py-2 rounded-xl bg-gradient-to-r from-emerald-600/30 to-teal-600/30 text-emerald-300 border border-emerald-500/40 hover:bg-emerald-600/40 text-xs font-bold flex items-center gap-2 transition-all shadow-sm cursor-pointer"
+            title="Get Direct Preview Link & QR Code (Send to Customer)"
           >
-            <Globe className="w-4 h-4 text-indigo-400" />
-            <span>Domain & QR</span>
+            <QrCode className="w-4 h-4 text-emerald-400" />
+            <span>📱 Direct Link & QR</span>
           </button>
 
           <button
@@ -705,7 +763,7 @@ export const BuilderStudio: React.FC<BuilderStudioProps> = ({
             { id: 'photos', label: 'Photo Gallery 📸', icon: ImageIcon },
             { id: 'music', label: 'Music & Audio', icon: Music },
             { id: 'vueEngine', label: 'Vue 3 Live Engine', icon: Sparkles },
-            { id: 'domain', label: 'Custom Domain', icon: Globe },
+            { id: 'domain', label: 'Custom Domain & QR 📱', icon: QrCode },
           ].map((tab) => {
             const Icon = tab.icon;
             const active = activeTab === tab.id;
@@ -797,7 +855,7 @@ export const BuilderStudio: React.FC<BuilderStudioProps> = ({
                 </div>
 
                 <div>
-                  <label className="block text-slate-400 mb-1">Custom Customer Domain:</label>
+                  <label className="block text-slate-400 mb-1">Custom Customer Domain (Locked until payment):</label>
                   <div className="flex items-center bg-slate-950 px-3 py-2 rounded-xl border border-white/10 font-mono">
                     <span className="text-slate-500 text-[11px] select-none">https://</span>
                     <input
@@ -808,6 +866,29 @@ export const BuilderStudio: React.FC<BuilderStudioProps> = ({
                       className="flex-1 bg-transparent text-indigo-300 font-bold focus:outline-none text-xs ml-0.5"
                     />
                   </div>
+                </div>
+              </div>
+
+              {/* Quick Direct Preview & QR Access */}
+              <div className="pt-2 border-t border-white/10 flex flex-wrap items-center justify-between gap-2 text-xs">
+                <span className="text-slate-300 font-mono text-[11px] truncate max-w-sm">
+                  Direct Link: <strong className="text-emerald-400">{directPreviewUrl}</strong>
+                </span>
+                <div className="flex items-center gap-2">
+                  <button
+                    onClick={handleCopyDirectLink}
+                    className="px-2.5 py-1 rounded-lg bg-emerald-600/30 hover:bg-emerald-600/50 text-emerald-200 border border-emerald-500/40 text-[11px] font-bold flex items-center gap-1 cursor-pointer"
+                  >
+                    {copiedDirectLink ? <Check className="w-3 h-3 text-emerald-400" /> : <Copy className="w-3 h-3" />}
+                    <span>{copiedDirectLink ? 'Copied!' : 'Copy Direct Link'}</span>
+                  </button>
+                  <button
+                    onClick={() => setActiveTab('domain')}
+                    className="px-2.5 py-1 rounded-lg bg-white/10 hover:bg-white/20 text-slate-300 hover:text-white text-[11px] font-semibold flex items-center gap-1 cursor-pointer"
+                  >
+                    <QrCode className="w-3 h-3 text-indigo-400" />
+                    <span>View QR Code →</span>
+                  </button>
                 </div>
               </div>
             </div>
@@ -1388,40 +1469,172 @@ export const BuilderStudio: React.FC<BuilderStudioProps> = ({
         {/* Tab 6: Custom Domain & WhatsApp Order */}
         {activeTab === 'domain' && (
           <div className="space-y-6 animate-fadeIn">
-            <div>
-              <label className="block text-xs font-semibold text-slate-300 mb-1.5">
-                Site Web Address Slug
-              </label>
-              <div className="flex items-center bg-slate-950 px-4 py-2.5 rounded-xl border border-white/10 font-mono text-sm">
-                <span className="text-slate-500 select-none">https://customsitesnepal.com/site/</span>
-                <input
-                  type="text"
-                  value={site.slug}
-                  onChange={(e) => updateField('slug', e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, '-'))}
-                  className="flex-1 bg-transparent text-emerald-400 focus:outline-none font-bold"
-                />
+            {/* Section 1: Direct Preview Link & QR Code (Send to Customer First) */}
+            <div className="bg-slate-950 p-5 rounded-2xl border border-emerald-500/30 space-y-4 shadow-lg">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <label className="text-xs font-bold text-emerald-400 uppercase tracking-wider flex items-center gap-1.5">
+                  <Sparkles className="w-4 h-4" />
+                  1. Direct Preview Link & QR Code (Send to Customer First)
+                </label>
+                <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
+                  Ready to Share
+                </span>
               </div>
-              <p className="text-[11px] text-slate-400 mt-1">This link is instantly available worldwide with zero lag.</p>
+
+              <p className="text-xs text-slate-300 leading-relaxed">
+                Send this <strong>Direct Preview Link</strong> and <strong>Gift QR Code</strong> to your customer. They can immediately experience the interactive website with background music, polaroid photo memories, heartfelt letters, and secret scratch card surprises before payment.
+              </p>
+
+              {/* Direct Preview Link Field */}
+              <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 bg-slate-900 p-2.5 rounded-xl border border-white/10 font-mono text-xs sm:text-sm">
+                <span className="text-emerald-400 font-bold truncate flex-1 px-2 select-all">
+                  {directPreviewUrl}
+                </span>
+                <div className="flex items-center gap-2 shrink-0">
+                  <button
+                    onClick={handleCopyDirectLink}
+                    className="px-3.5 py-2 rounded-lg bg-emerald-600/30 hover:bg-emerald-600/50 text-emerald-200 border border-emerald-500/40 text-xs font-bold flex items-center gap-1.5 transition-all cursor-pointer"
+                  >
+                    {copiedDirectLink ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
+                    <span>{copiedDirectLink ? 'Copied Link!' : 'Copy Direct Link'}</span>
+                  </button>
+                  <a
+                    href={directPreviewUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="p-2 rounded-lg bg-white/10 hover:bg-white/20 text-slate-300 hover:text-white transition-colors"
+                    title="Open Direct Preview"
+                  >
+                    <ExternalLink className="w-4 h-4" />
+                  </a>
+                </div>
+              </div>
+
+              {/* QR Code and Actions */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-5 items-center pt-3 border-t border-white/10">
+                <div className="space-y-3">
+                  <div>
+                    <h4 className="text-xs font-bold text-white uppercase tracking-wider flex items-center gap-1.5">
+                      <QrCode className="w-4 h-4 text-emerald-400" />
+                      Gift Hamper QR Code (Instant Scan)
+                    </h4>
+                    <p className="text-[11px] text-slate-400 mt-1 leading-relaxed">
+                      This QR code automatically opens the direct preview link above. Print this onto gift cards, envelopes, cake tags, or send the PNG directly to your customer on WhatsApp!
+                    </p>
+                  </div>
+
+                  <div className="flex flex-wrap gap-2">
+                    <button
+                      onClick={downloadQrCode}
+                      className="px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer"
+                    >
+                      <Download className="w-3.5 h-3.5 text-yellow-400" />
+                      <span>Download QR Code (PNG)</span>
+                    </button>
+                    <button
+                      onClick={sharePreviewViaWhatsApp}
+                      className="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold flex items-center gap-1.5 transition-colors shadow-md shadow-emerald-600/20 cursor-pointer"
+                    >
+                      <Send className="w-3.5 h-3.5" />
+                      <span>Share Preview via WhatsApp</span>
+                    </button>
+                  </div>
+                </div>
+
+                <div className="flex flex-col items-center sm:items-end">
+                  {qrCodeDataUrl ? (
+                    <div className="p-3 bg-white rounded-2xl shadow-xl text-center border-2 border-emerald-500/40">
+                      <img src={qrCodeDataUrl} alt="Gift QR Code" className="w-32 h-32 mx-auto" />
+                      <p className="text-[10px] text-slate-900 font-bold mt-1">Scan for Live Surprise</p>
+                    </div>
+                  ) : (
+                    <div className="w-32 h-32 bg-slate-900 rounded-2xl flex items-center justify-center text-xs text-slate-500">
+                      Generating QR...
+                    </div>
+                  )}
+                </div>
+              </div>
             </div>
 
-            <div>
-              <label className="block text-xs font-semibold text-slate-300 mb-1.5">
-                Custom Customer Domain (Optional)
-              </label>
-              <input
-                type="text"
-                placeholder="e.g. mummyandpapaanniversary.com"
-                value={site.customDomain || ''}
-                onChange={(e) => updateField('customDomain', e.target.value.toLowerCase())}
-                className="w-full px-4 py-2.5 rounded-xl bg-slate-950 border border-white/10 text-sm text-white focus:outline-none focus:border-indigo-400 font-mono"
-              />
-              <div className="mt-2 flex items-center justify-between">
+            {/* Section 2: Custom Branded Domain (.com) — 🔒 Locked Until Payment */}
+            <div className="bg-slate-950 p-5 rounded-2xl border border-white/10 space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <label className="text-xs font-bold text-slate-200 uppercase tracking-wider flex items-center gap-1.5">
+                  <Globe className="w-4 h-4 text-indigo-400" />
+                  2. Custom Branded Domain (.com) — 🔒 Locked Until Payment
+                </label>
+                <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold border flex items-center gap-1 ${
+                  isDomainPaid 
+                    ? 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40' 
+                    : 'bg-amber-500/20 text-amber-300 border-amber-500/40'
+                }`}>
+                  {isDomainPaid ? <Unlock className="w-3 h-3" /> : <Lock className="w-3 h-3" />}
+                  <span>{isDomainPaid ? 'Domain Unlocked (Paid)' : 'Hidden From Customer (Locked)'}</span>
+                </span>
+              </div>
+
+              {!isDomainPaid ? (
+                <div className="p-3.5 rounded-xl bg-amber-500/10 border border-amber-500/30 text-amber-200 text-xs space-y-1">
+                  <div className="flex items-center gap-1.5 font-bold text-amber-300">
+                    <Lock className="w-3.5 h-3.5 shrink-0" />
+                    <span>Domain Stays Hidden From Customer Until Payment</span>
+                  </div>
+                  <p className="text-[11px] text-slate-300 leading-relaxed">
+                    When customers view the website or send an inquiry, the custom domain is withheld. Only share the <strong>Direct Preview Link</strong> and <strong>QR Code</strong> first. After receiving payment via eSewa, Khalti, or Fonepay to <strong>+977 9866266021</strong>, toggle "Mark as Paid & Unlock" below to activate and deliver the custom domain!
+                  </p>
+                </div>
+              ) : (
+                <div className="p-3.5 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-200 text-xs space-y-1">
+                  <div className="flex items-center gap-1.5 font-bold text-emerald-300">
+                    <Check className="w-3.5 h-3.5 shrink-0" />
+                    <span>Payment Confirmed! Custom Domain Unlocked</span>
+                  </div>
+                  <p className="text-[11px] text-slate-300 leading-relaxed">
+                    Custom domain is unlocked and ready to be delivered to the client: <strong className="text-emerald-400 font-mono">https://{site.customDomain || 'customdomain.com'}</strong>
+                  </p>
+                </div>
+              )}
+
+              {/* Desired Domain Input */}
+              <div>
+                <label className="block text-xs font-semibold text-slate-300 mb-1.5">
+                  Desired Custom Domain (e.g. yourname.com)
+                </label>
+                <div className="flex flex-col sm:flex-row gap-2">
+                  <input
+                    type="text"
+                    placeholder="e.g. mummyandpapaanniversary.com"
+                    value={site.customDomain || ''}
+                    onChange={(e) => updateField('customDomain', e.target.value.toLowerCase())}
+                    className="flex-1 px-4 py-2.5 rounded-xl bg-slate-900 border border-white/10 text-sm text-white focus:outline-none focus:border-indigo-400 font-mono"
+                  />
+                  <button
+                    onClick={onOpenDomainModal}
+                    className="px-4 py-2.5 rounded-xl bg-indigo-600/30 hover:bg-indigo-600/50 text-indigo-200 border border-indigo-500/40 text-xs font-bold flex items-center justify-center gap-1.5 transition-all shrink-0 cursor-pointer"
+                  >
+                    <Globe className="w-3.5 h-3.5 text-indigo-400" />
+                    <span>Open Domain & DNS Manager →</span>
+                  </button>
+                </div>
+              </div>
+
+              {/* Owner Payment Switch */}
+              <div className="p-3 bg-black/40 rounded-xl border border-white/10 flex items-center justify-between">
+                <div>
+                  <span className="text-xs font-bold text-white block">Owner Payment Switch</span>
+                  <p className="text-[10px] text-slate-400">Toggle once the customer pays via eSewa / Khalti (+977 9866266021)</p>
+                </div>
                 <button
-                  onClick={onOpenDomainModal}
-                  className="text-xs text-indigo-400 hover:underline flex items-center gap-1 font-semibold"
+                  type="button"
+                  onClick={() => setIsDomainPaid(!isDomainPaid)}
+                  className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer ${
+                    isDomainPaid
+                      ? 'bg-emerald-600 text-white shadow-md shadow-emerald-600/30'
+                      : 'bg-white/10 text-slate-300 hover:bg-white/20'
+                  }`}
                 >
-                  <Globe className="w-3.5 h-3.5" />
-                  <span>Configure DNS & Download QR Code →</span>
+                  {isDomainPaid ? <Unlock className="w-3.5 h-3.5" /> : <Lock className="w-3.5 h-3.5" />}
+                  <span>{isDomainPaid ? 'Payment Confirmed (Unlocked)' : 'Mark Paid & Unlock'}</span>
                 </button>
               </div>
             </div>
@@ -1437,7 +1650,7 @@ export const BuilderStudio: React.FC<BuilderStudioProps> = ({
                   Phone: <span className="font-bold text-emerald-400">+977 9866266021</span> • We create custom websites for special occasions
                 </p>
                 <p className="text-[11px] font-mono text-emerald-300/80 mt-1">
-                  Recipient: {site.recipientName || 'Special One'} • Slug: {site.slug} • Domain: {site.customDomain || 'Standard'}
+                  Recipient: {site.recipientName || 'Special One'} • Slug: {site.slug} • Domain Status: {isDomainPaid ? 'Unlocked' : 'Locked (Pending Payment)'}
                 </p>
               </div>
 
