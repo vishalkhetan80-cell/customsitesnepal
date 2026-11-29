@@ -166,9 +166,15 @@ export const BuilderStudio: React.FC<BuilderStudioProps> = ({
   const [copiedDirectLink, setCopiedDirectLink] = useState(false);
   const [isDomainPaid, setIsDomainPaid] = useState(false);
 
-  // Auto-save changes to localStorage so another tab on this browser opens it immediately
+  // Auto-save changes to localStorage and debounced to Supabase (so every link immediately works on mobile & new tabs)
   useEffect(() => {
     saveSiteToLocal(site);
+    const timer = setTimeout(() => {
+      if (site.slug && site.recipientName) {
+        saveSiteToSupabase(site, 'published');
+      }
+    }, 600);
+    return () => clearTimeout(timer);
   }, [site]);
 
   useEffect(() => {
@@ -188,10 +194,23 @@ export const BuilderStudio: React.FC<BuilderStudioProps> = ({
     }
   }, [site.slug, directPreviewUrl]);
 
-  const handleCopyDirectLink = () => {
+  const handleLaunchPreview = async () => {
+    saveSiteToLocal(site);
+    await saveSiteToSupabase(site, 'published');
+    onPreview();
+  };
+
+  const handleOpenDomainModal = async () => {
+    saveSiteToLocal(site);
+    await saveSiteToSupabase(site, 'published');
+    onOpenDomainModal();
+  };
+
+  const handleCopyDirectLink = async () => {
     navigator.clipboard.writeText(directPreviewUrl);
     setCopiedDirectLink(true);
     setTimeout(() => setCopiedDirectLink(false), 2000);
+    await saveSiteToSupabase(site, 'published');
   };
 
   const downloadQrCode = () => {
@@ -202,7 +221,8 @@ export const BuilderStudio: React.FC<BuilderStudioProps> = ({
     link.click();
   };
 
-  const sharePreviewViaWhatsApp = () => {
+  const sharePreviewViaWhatsApp = async () => {
+    await saveSiteToSupabase(site, 'published');
     const text = encodeURIComponent(
       `Hello! 🎉 Your special occasion website for ${site.recipientName || 'your loved one'} is ready for preview!\n\n` +
       `🔗 Direct Preview Link:\n${directPreviewUrl}\n\n` +
@@ -655,25 +675,14 @@ export const BuilderStudio: React.FC<BuilderStudioProps> = ({
             <span>Import Pinterest Theme</span>
           </button>
 
-          {/* Only Admin sees Direct Link & QR in top bar; Customer sees Request Payment QR */}
-          {isAdminMode ? (
-            <button
-              onClick={onOpenDomainModal}
-              className="px-4 py-2 rounded-xl bg-gradient-to-r from-emerald-600/30 to-teal-600/30 text-emerald-300 border border-emerald-500/40 hover:bg-emerald-600/40 text-xs font-bold flex items-center gap-2 transition-all shadow-sm cursor-pointer"
-              title="Get Direct Preview Link & QR Code (Admin)"
-            >
-              <QrCode className="w-4 h-4 text-emerald-400" />
-              <span>📱 Direct Link & QR</span>
-            </button>
-          ) : (
-            <button
-              onClick={handleCustomerSubmitOrder}
-              className="px-4 py-2 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white text-xs font-bold flex items-center gap-2 shadow-lg shadow-emerald-600/30 transition-all cursor-pointer"
-            >
-              <Send className="w-4 h-4" />
-              <span>🚀 Request Website & Payment QR</span>
-            </button>
-          )}
+          <button
+            onClick={handleOpenDomainModal}
+            className="px-4 py-2 rounded-xl bg-gradient-to-r from-indigo-600/30 to-purple-600/30 text-indigo-300 border border-indigo-500/40 hover:bg-indigo-600/40 text-xs font-bold flex items-center gap-2 transition-all shadow-sm cursor-pointer"
+            title="Get Direct Preview Link & QR Code"
+          >
+            <QrCode className="w-4 h-4 text-indigo-400" />
+            <span>📱 Direct Link & QR</span>
+          </button>
 
           <button
             onClick={handleSaveToSupabase}
@@ -691,12 +700,14 @@ export const BuilderStudio: React.FC<BuilderStudioProps> = ({
             <span>{isSavingCloud ? 'Saving...' : saveCloudSuccess ? 'Saved in Supabase!' : 'Save to Supabase'}</span>
           </button>
 
+          {/* Launch Live Preview: ALWAYS available so customer can see exactly how it looks before payment! */}
           <button
-            onClick={onPreview}
+            onClick={handleLaunchPreview}
             className="px-5 py-2.5 rounded-xl bg-gradient-to-r from-rose-500 to-pink-600 hover:from-rose-600 hover:to-pink-700 text-white text-xs font-bold flex items-center gap-2 shadow-lg shadow-rose-500/30 transition-all transform hover:scale-105 active:scale-95 cursor-pointer"
+            title="Preview your website with full animations, music, and interactive surprises"
           >
             <Eye className="w-4 h-4" />
-            <span>Launch Live Preview</span>
+            <span>Launch Live Preview 👁️</span>
           </button>
         </div>
       </div>
@@ -1842,18 +1853,44 @@ export const BuilderStudio: React.FC<BuilderStudioProps> = ({
                   <div className="flex justify-between"><span className="text-slate-400">Recipient:</span> <strong className="text-white">{site.recipientName || 'Special One'}</strong></div>
                   <div className="flex justify-between"><span className="text-slate-400">Occasion:</span> <strong className="text-white capitalize">{site.occasion}</strong></div>
                   <div className="flex justify-between"><span className="text-slate-400">Request Slug:</span> <strong className="text-emerald-400">{site.slug}</strong></div>
-                  <div className="flex justify-between"><span className="text-slate-400">Gift QR & Link:</span> <strong className="text-amber-400">🔒 Locked (Delivered After Payment)</strong></div>
+                  <div className="flex justify-between"><span className="text-slate-400">Custom Domain (.com):</span> <strong className="text-amber-400">🔒 Locked (Activated after payment)</strong></div>
                 </div>
 
-                <button
-                  type="button"
-                  onClick={handleCustomerSubmitOrder}
-                  disabled={isSavingCloud}
-                  className="w-full py-3.5 rounded-2xl bg-gradient-to-r from-rose-600 via-pink-600 to-rose-600 hover:from-rose-500 hover:to-pink-500 text-white font-bold text-sm shadow-xl shadow-rose-600/30 transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
-                >
-                  <Send className="w-4 h-4" />
-                  <span>{isSavingCloud ? 'Saving Website...' : '🚀 Submit Website & Request Payment QR (WhatsApp)'}</span>
-                </button>
+                {/* Direct Preview Link Bar */}
+                <div className="p-3 bg-slate-900 rounded-xl border border-white/10 flex flex-wrap items-center justify-between gap-2 text-xs">
+                  <span className="text-slate-300 font-mono text-[11px] truncate max-w-sm">
+                    Direct Link: <strong className="text-emerald-400">{directPreviewUrl}</strong>
+                  </span>
+                  <button
+                    type="button"
+                    onClick={handleCopyDirectLink}
+                    className="px-3 py-1.5 rounded-lg bg-emerald-600/30 hover:bg-emerald-600/50 text-emerald-200 border border-emerald-500/40 text-[11px] font-bold flex items-center gap-1.5 cursor-pointer"
+                  >
+                    {copiedDirectLink ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
+                    <span>{copiedDirectLink ? 'Copied Link!' : 'Copy Preview Link'}</span>
+                  </button>
+                </div>
+
+                <div className="flex flex-col sm:flex-row gap-3">
+                  <button
+                    type="button"
+                    onClick={handleLaunchPreview}
+                    className="flex-1 py-3.5 rounded-2xl bg-white/10 hover:bg-white/20 text-white font-bold text-sm border border-white/15 transition-all flex items-center justify-center gap-2 cursor-pointer"
+                  >
+                    <Eye className="w-4 h-4 text-rose-400" />
+                    <span>See How It Looks (Live Preview)</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={handleCustomerSubmitOrder}
+                    disabled={isSavingCloud}
+                    className="flex-1 py-3.5 rounded-2xl bg-gradient-to-r from-rose-600 via-pink-600 to-rose-600 hover:from-rose-500 hover:to-pink-500 text-white font-bold text-sm shadow-xl shadow-rose-600/30 transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
+                  >
+                    <Send className="w-4 h-4" />
+                    <span>{isSavingCloud ? 'Saving Website...' : '🚀 Submit & Request Payment QR'}</span>
+                  </button>
+                </div>
               </div>
             )}
 

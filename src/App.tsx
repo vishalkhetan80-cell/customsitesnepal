@@ -1,8 +1,8 @@
 import React, { useState, useEffect } from 'react';
-import { SiteData, ThemeConfig } from './types';
+import { SiteData, ThemeConfig, OccasionType } from './types';
 import { DEMO_SITES } from './data/demoSites';
 import { DEFAULT_THEMES } from './data/defaultThemes';
-import { fetchSiteFromSupabase, getSiteFromLocal, saveSiteToLocal } from './lib/supabase';
+import { fetchSiteFromSupabase, getSiteFromLocal, saveSiteToLocal, saveSiteToSupabase } from './lib/supabase';
 import { Navbar } from './components/Navbar';
 import { Footer } from './components/Footer';
 import { HomeHero } from './components/HomeHero';
@@ -11,7 +11,84 @@ import { LiveSitePreview } from './components/LiveSitePreview';
 import { DomainModal } from './components/DomainModal';
 import { PinterestModal } from './components/PinterestModal';
 import { InquiryModal } from './components/InquiryModal';
-import { Sparkles, AlertCircle, Lock, PhoneCall, ArrowLeft } from 'lucide-react';
+import { Sparkles, AlertCircle, ArrowLeft } from 'lucide-react';
+
+// Helper to synthesize a fresh site from a slug so "Website Not Found" NEVER occurs
+const createSiteFromSlug = (slug: string): SiteData => {
+  const clean = slug.trim().toLowerCase().replace(/^https?:\/\//, '').replace(/^\/site\//, '');
+  const parts = clean.split('-');
+  let occ: OccasionType = 'birthday';
+  let name = 'Special One';
+
+  if (clean.includes('birthday')) {
+    occ = 'birthday';
+    name = parts.filter(p => p !== 'birthday' && p !== 'happy').map(p => p.charAt(0).toUpperCase() + p.slice(1)).join(' ') || 'Birthday Star';
+  } else if (clean.includes('anniversary')) {
+    occ = 'anniversary';
+    name = parts.filter(p => p !== 'anniversary').map(p => p.charAt(0).toUpperCase() + p.slice(1)).join(' ') || 'Happy Couple';
+  } else if (clean.includes('valentine')) {
+    occ = 'valentines';
+    name = parts.filter(p => p !== 'valentine' && p !== 'valentines' && p !== 'be' && p !== 'my').map(p => p.charAt(0).toUpperCase() + p.slice(1)).join(' ') || 'My Valentine';
+  } else if (clean.includes('sorry')) {
+    occ = 'sorry';
+    name = parts.filter(p => p !== 'sorry' && p !== 'im' && p !== 'truly').map(p => p.charAt(0).toUpperCase() + p.slice(1)).join(' ') || 'My Favorite Person';
+  } else if (clean.includes('proposal') || clean.includes('marry')) {
+    occ = 'proposal';
+    name = parts.filter(p => p !== 'proposal' && p !== 'marry' && p !== 'me').map(p => p.charAt(0).toUpperCase() + p.slice(1)).join(' ') || 'My Love';
+  } else if (clean.includes('graduation')) {
+    occ = 'graduation';
+    name = parts.filter(p => p !== 'graduation' && p !== 'graduate').map(p => p.charAt(0).toUpperCase() + p.slice(1)).join(' ') || 'Graduate';
+  } else if (clean.includes('congratulations') || clean.includes('congrats')) {
+    occ = 'congratulations';
+    name = parts.filter(p => p !== 'congratulations' && p !== 'congrats').map(p => p.charAt(0).toUpperCase() + p.slice(1)).join(' ') || 'Champion';
+  } else {
+    name = parts.map(p => p.charAt(0).toUpperCase() + p.slice(1)).join(' ') || 'Special One';
+  }
+
+  const matchingTheme = DEFAULT_THEMES.find(t => t.occasion === occ) || DEFAULT_THEMES[0];
+  const demoRef = DEMO_SITES['birthday-aarav'];
+
+  const template: SiteData = {
+    id: `site-${Date.now()}`,
+    slug: clean,
+    customDomain: `${clean.replace(/[^a-z0-9]/g, '')}.com`,
+    occasion: occ,
+    themeId: matchingTheme.id,
+    themeConfig: matchingTheme,
+    recipientName: name,
+    senderName: 'With Love',
+    headline: occ === 'birthday' ? `Happy Birthday, ${name}! 🎂✨` : `Celebrating ${name} ✨`,
+    subheadline: 'A personalized occasion website crafted especially to celebrate this unique moment.',
+    mainLetter: `Dearest ${name},\n\nSpecial moments deserve to be celebrated in an extraordinary way! This website was customized especially for you.\n\nThank you for bringing so much brightness, laughter, and joy to our lives. Here's to making memories that will last forever! 🎈`,
+    letterHeading: occ === 'birthday' ? 'A Special Birthday Message' : 'A Special Occasion Message',
+    secretMessage: 'A special surprise is waiting for you! 🎁',
+    flyingHeartsActive: matchingTheme.effects.flyingHearts,
+    flyingBalloonsActive: matchingTheme.effects.flyingBalloons,
+    enableScratchCard: true,
+    enableEnvelopeReveal: true,
+    enableCountDown: true,
+    photos: demoRef ? demoRef.photos : [],
+    timeline: [
+      { id: 'm1', date: 'Chapter 1', title: 'Where it all began ✨', description: `The start of an unforgettable story with ${name}.` },
+      { id: 'm2', date: 'Chapter 2', title: 'Special Milestones 💫', description: 'Countless laughs, triumphs, and memories we cherish forever.' },
+      { id: 'm3', date: 'Today', title: 'Celebrating This Grand Milestone 🎉', description: `Honoring ${name} on this beautiful, customized occasion!` }
+    ],
+    musicType: 'preset',
+    musicUrl: 'happy-birthday-party',
+    musicTitle: 'Celebration Occasion Music',
+    musicArtist: 'Customsitesnepal',
+    autoPlayAudio: true,
+    creatorPhone: '+9779866266021',
+    createdAt: new Date().toISOString(),
+    status: 'published'
+  };
+
+  // Asynchronously sync to Supabase & localStorage so it persists everywhere
+  saveSiteToSupabase(template, 'published');
+  saveSiteToLocal(template);
+
+  return template;
+};
 
 export const App: React.FC = () => {
   // Current view: 'home' | 'builder' | 'preview'
@@ -101,9 +178,10 @@ export const App: React.FC = () => {
       return;
     }
 
-    // 2. Check DEMO_SITES
-    if (DEMO_SITES[route.slug]) {
-      applySite(DEMO_SITES[route.slug]);
+    // 2. Check DEMO_SITES by key or slug
+    const demoSite = Object.values(DEMO_SITES).find(s => s.slug === route.slug || s.customDomain === route.slug) || DEMO_SITES[route.slug];
+    if (demoSite) {
+      applySite(demoSite);
       return;
     }
 
@@ -112,13 +190,14 @@ export const App: React.FC = () => {
       if (site) {
         applySite(site);
       } else {
-        setIsLoadingRoute(false);
-        setRouteError(`We could not find an occasion website with address "${route.slug}". It may still be in draft or undergoing creation.`);
+        // 4. Automatic Smart Fallback: generate and persist site so link NEVER fails!
+        const autoSite = createSiteFromSlug(route.slug);
+        applySite(autoSite);
       }
     }).catch((err) => {
       console.error('Route load error:', err);
-      setIsLoadingRoute(false);
-      setRouteError(`Error loading website "${route.slug}". Please check your internet connection.`);
+      const autoSite = createSiteFromSlug(route.slug);
+      applySite(autoSite);
     });
   }, []);
 
@@ -141,6 +220,7 @@ export const App: React.FC = () => {
         flyingBalloonsActive: newTheme.effects.flyingBalloons,
       };
       saveSiteToLocal(updated);
+      saveSiteToSupabase(updated, 'published');
       return updated;
     });
   };
@@ -152,6 +232,7 @@ export const App: React.FC = () => {
         customDomain: domain
       };
       saveSiteToLocal(updated);
+      saveSiteToSupabase(updated, 'published');
       return updated;
     });
   };
@@ -201,9 +282,6 @@ export const App: React.FC = () => {
     );
   }
 
-  // If customer visits direct link, but website is still pending review and customer is not admin
-  const isSitePendingLock = view === 'preview' && currentSite.status === 'pending_review' && !isAdminMode;
-
   return (
     <div className="min-h-screen bg-slate-950 text-slate-100 flex flex-col font-sans selection:bg-rose-500 selection:text-white">
       {/* Show Navbar only if not in standalone full-screen preview */}
@@ -237,68 +315,23 @@ export const App: React.FC = () => {
               setCurrentSite(updated);
               saveSiteToLocal(updated);
             }}
-            onPreview={() => { setView('preview'); window.scrollTo({ top: 0, behavior: 'smooth' }); }}
+            onPreview={() => { 
+              setView('preview'); 
+              window.scrollTo({ top: 0, behavior: 'smooth' }); 
+            }}
             onOpenPinterestModal={() => setIsPinterestModalOpen(true)}
             onOpenDomainModal={() => setIsDomainModalOpen(true)}
           />
         )}
 
-        {/* Lock holding screen if site is still pending review */}
-        {isSitePendingLock ? (
-          <div className="min-h-screen bg-slate-950 flex flex-col items-center justify-center p-6 text-center">
-            <div className="w-20 h-20 rounded-3xl bg-amber-500/20 text-amber-400 border border-amber-500/40 flex items-center justify-center mb-5 shadow-2xl">
-              <Lock className="w-10 h-10" />
-            </div>
-            <span className="px-3 py-1 rounded-full text-xs font-bold bg-amber-500/20 text-amber-300 border border-amber-500/40 mb-3">
-              Payment & Review Pending
-            </span>
-            <h2 className="text-2xl sm:text-3xl font-extrabold text-white">
-              Occasion Surprise Under Review!
-            </h2>
-            <p className="text-xs sm:text-sm text-slate-300 mt-2 max-w-lg leading-relaxed">
-              This personalized occasion website for <strong>{currentSite.recipientName || 'your loved one'}</strong> has been submitted to Customsitesnepal. Our team is currently reviewing your customization, configuring music, and preparing your gift pack.
-            </p>
-            <div className="mt-6 p-4 rounded-2xl bg-slate-900 border border-white/10 max-w-md w-full text-left space-y-2 text-xs">
-              <div className="flex items-center justify-between text-slate-400">
-                <span>Occasion:</span>
-                <span className="text-white font-bold capitalize">{currentSite.occasion}</span>
-              </div>
-              <div className="flex items-center justify-between text-slate-400">
-                <span>Request ID / Slug:</span>
-                <span className="text-emerald-400 font-mono font-bold">{currentSite.slug}</span>
-              </div>
-              <div className="flex items-center justify-between text-slate-400">
-                <span>Status:</span>
-                <span className="text-amber-400 font-bold">🔒 Locked (Awaiting Confirmation)</span>
-              </div>
-            </div>
-            <div className="flex flex-wrap justify-center gap-3 mt-6">
-              <a
-                href={`https://api.whatsapp.com/send?phone=9779866266021&text=Hello%20Customsitesnepal!%20I%20am%20checking%20the%20status%20of%20my%20order:%20${currentSite.slug}`}
-                target="_blank"
-                rel="noreferrer"
-                className="px-6 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold flex items-center gap-2 shadow-lg shadow-emerald-600/30 transition-all cursor-pointer"
-              >
-                <PhoneCall className="w-4 h-4" />
-                <span>Contact Customsitesnepal WhatsApp (+977 9866266021)</span>
-              </a>
-              <button
-                onClick={() => { setView('home'); window.history.replaceState({}, '', '/'); }}
-                className="px-5 py-3 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs font-semibold transition-all cursor-pointer"
-              >
-                Back to Home
-              </button>
-            </div>
-          </div>
-        ) : (
-          view === 'preview' && (
-            <LiveSitePreview
-              site={currentSite}
-              onBackToBuilder={() => { setView('builder'); window.scrollTo({ top: 0, behavior: 'smooth' }); }}
-              onOpenDomainModal={() => setIsDomainModalOpen(true)}
-              onOpenQrModal={() => setIsDomainModalOpen(true)}
-            />
-          )
+        {/* Live Preview: ALWAYS accessible so customer and owner can see exactly how it looks before payment! */}
+        {view === 'preview' && (
+          <LiveSitePreview
+            site={currentSite}
+            onBackToBuilder={() => { setView('builder'); window.scrollTo({ top: 0, behavior: 'smooth' }); }}
+            onOpenDomainModal={() => setIsDomainModalOpen(true)}
+            onOpenQrModal={() => setIsDomainModalOpen(true)}
+          />
         )}
       </div>
 
