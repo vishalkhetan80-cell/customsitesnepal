@@ -1,7 +1,8 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { SiteData, ThemeConfig } from './types';
 import { DEMO_SITES } from './data/demoSites';
 import { DEFAULT_THEMES } from './data/defaultThemes';
+import { fetchSiteFromSupabase } from './lib/supabase';
 import { Navbar } from './components/Navbar';
 import { Footer } from './components/Footer';
 import { HomeHero } from './components/HomeHero';
@@ -22,6 +23,25 @@ export const App: React.FC = () => {
   const [isDomainModalOpen, setIsDomainModalOpen] = useState(false);
   const [isPinterestModalOpen, setIsPinterestModalOpen] = useState(false);
   const [isInquiryModalOpen, setIsInquiryModalOpen] = useState(false);
+
+  // Check URL query on load to allow direct viewing of saved sites (e.g. ?site=happy-birthday-rahul)
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const slug = params.get('site') || params.get('view') || params.get('demo');
+    if (slug) {
+      if (DEMO_SITES[slug]) {
+        setCurrentSite(DEMO_SITES[slug]);
+        setView('preview');
+      } else {
+        fetchSiteFromSupabase(slug).then((site) => {
+          if (site) {
+            setCurrentSite(site);
+            setView('preview');
+          }
+        });
+      }
+    }
+  }, []);
 
   // Switch to a prebuilt occasion demo
   const handleSelectDemo = (demoKey: string) => {
