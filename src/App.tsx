@@ -328,6 +328,7 @@ export const App: React.FC = () => {
         {view === 'preview' && (
           <LiveSitePreview
             site={currentSite}
+            isAdminMode={isAdminMode}
             onBackToBuilder={() => { setView('builder'); window.scrollTo({ top: 0, behavior: 'smooth' }); }}
             onOpenDomainModal={() => setIsDomainModalOpen(true)}
             onOpenQrModal={() => setIsDomainModalOpen(true)}
@@ -348,6 +349,7 @@ export const App: React.FC = () => {
         isOpen={isDomainModalOpen}
         onClose={() => setIsDomainModalOpen(false)}
         site={currentSite}
+        isAdminMode={isAdminMode}
         onUpdateCustomDomain={handleUpdateCustomDomain}
       />
 

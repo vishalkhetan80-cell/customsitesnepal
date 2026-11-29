@@ -27,6 +27,7 @@ import { MusicPlayer } from './MusicPlayer';
 interface LiveSitePreviewProps {
   site: SiteData;
   isStandalone?: boolean;
+  isAdminMode?: boolean;
   onBackToBuilder?: () => void;
   onOpenDomainModal?: () => void;
   onOpenQrModal?: () => void;
@@ -35,6 +36,7 @@ interface LiveSitePreviewProps {
 export const LiveSitePreview: React.FC<LiveSitePreviewProps> = ({
   site,
   isStandalone = false,
+  isAdminMode = false,
   onBackToBuilder,
   onOpenDomainModal,
   onOpenQrModal,
@@ -101,7 +103,13 @@ export const LiveSitePreview: React.FC<LiveSitePreviewProps> = ({
     return () => clearInterval(interval);
   }, [site.eventDate]);
 
+  const isPrebuiltDemo = site.id.startsWith('demo-');
+
   const handleCopyLink = () => {
+    if (!isAdminMode && !isPrebuiltDemo) {
+      alert('🔒 Your live shareable link & Gift QR code will be delivered to your WhatsApp after payment confirmation!');
+      return;
+    }
     const url = `https://customsitesnepal.com/site/${site.slug}`;
     navigator.clipboard.writeText(url);
     setCopiedLink(true);
@@ -109,6 +117,10 @@ export const LiveSitePreview: React.FC<LiveSitePreviewProps> = ({
   };
 
   const shareViaWhatsApp = () => {
+    if (!isAdminMode && !isPrebuiltDemo) {
+      alert('🔒 Your live shareable link & Gift QR code will be delivered to your WhatsApp after payment confirmation!');
+      return;
+    }
     const siteUrl = site.customDomain 
       ? `https://${site.customDomain}` 
       : `https://customsitesnepal.com/site/${site.slug}`;
@@ -187,7 +199,9 @@ export const LiveSitePreview: React.FC<LiveSitePreviewProps> = ({
             <div className="hidden sm:flex items-center space-x-2 text-xs">
               <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
               <span className="text-slate-300 font-mono">
-                {site.customDomain ? `domain: ${site.customDomain}` : `customsitesnepal.com/site/${site.slug}`}
+                {isAdminMode || isPrebuiltDemo
+                  ? (site.customDomain ? `domain: ${site.customDomain}` : `customsitesnepal.com/site/${site.slug}`)
+                  : 'customsitesnepal.com/site/----- (Preview Mode)'}
               </span>
             </div>
           </div>

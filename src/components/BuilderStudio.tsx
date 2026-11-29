@@ -724,8 +724,8 @@ export const BuilderStudio: React.FC<BuilderStudioProps> = ({
             { id: 'valentines', label: "Valentine's ❤️", icon: '🌹' },
             { id: 'sorry', label: 'Apology / Sorry 🥺', icon: '🕊️' },
             { id: 'proposal', label: 'Proposal 💎', icon: '💍' },
-            { id: 'graduation', label: 'Graduation 🎓', icon: '🎓' },
             { id: 'congratulations', label: 'Congratulations 🏆', icon: '🍾' },
+            { id: 'graduation', label: 'Graduation 🎓', icon: '🎓' },
             { id: 'others', label: 'Others / Custom ✨', icon: '✨' },
           ].map((item) => (
             <button
@@ -1009,8 +1009,12 @@ export const BuilderStudio: React.FC<BuilderStudioProps> = ({
                   <Globe className="w-3.5 h-3.5 text-emerald-400" />
                   Your Website Addresses (Live Synced)
                 </span>
-                <span className="text-[10px] font-mono text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded-full border border-emerald-500/20">
-                  Ready to Share
+                <span className={`text-[10px] font-mono px-2 py-0.5 rounded-full border ${
+                  isAdminMode 
+                    ? 'text-emerald-400 bg-emerald-500/10 border-emerald-500/20' 
+                    : 'text-amber-400 bg-amber-500/10 border-amber-500/20'
+                }`}>
+                  {isAdminMode ? 'Ready to Share' : '🔒 Protected'}
                 </span>
               </div>
 
@@ -1019,12 +1023,22 @@ export const BuilderStudio: React.FC<BuilderStudioProps> = ({
                   <label className="block text-slate-400 mb-1">Instant Web Link (Slug):</label>
                   <div className="flex items-center bg-slate-950 px-3 py-2 rounded-xl border border-white/10 font-mono">
                     <span className="text-slate-500 text-[11px] select-none">customsitesnepal.com/site/</span>
-                    <input
-                      type="text"
-                      value={site.slug}
-                      onChange={(e) => updateField('slug', e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, '-'))}
-                      className="flex-1 bg-transparent text-emerald-400 font-bold focus:outline-none text-xs ml-0.5"
-                    />
+                    {isAdminMode ? (
+                      <input
+                        type="text"
+                        value={site.slug}
+                        onChange={(e) => updateField('slug', e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, '-'))}
+                        className="flex-1 bg-transparent text-emerald-400 font-bold focus:outline-none text-xs ml-0.5"
+                      />
+                    ) : (
+                      <div className="flex items-center justify-between flex-1 ml-0.5">
+                        <span className="text-slate-400 font-bold text-xs tracking-widest font-mono">-----</span>
+                        <span className="text-[10px] text-amber-400 flex items-center gap-1 font-sans">
+                          <Lock className="w-3 h-3" />
+                          <span>Locked until payment</span>
+                        </span>
+                      </div>
+                    )}
                   </div>
                 </div>
 
@@ -1032,13 +1046,23 @@ export const BuilderStudio: React.FC<BuilderStudioProps> = ({
                   <label className="block text-slate-400 mb-1">Custom Customer Domain (Locked until payment):</label>
                   <div className="flex items-center bg-slate-950 px-3 py-2 rounded-xl border border-white/10 font-mono">
                     <span className="text-slate-500 text-[11px] select-none">https://</span>
-                    <input
-                      type="text"
-                      placeholder="e.g. mummyandpapaanniversary.com"
-                      value={site.customDomain || ''}
-                      onChange={(e) => updateField('customDomain', e.target.value.toLowerCase())}
-                      className="flex-1 bg-transparent text-indigo-300 font-bold focus:outline-none text-xs ml-0.5"
-                    />
+                    {isAdminMode ? (
+                      <input
+                        type="text"
+                        placeholder="e.g. mummyandpapaanniversary.com"
+                        value={site.customDomain || ''}
+                        onChange={(e) => updateField('customDomain', e.target.value.toLowerCase())}
+                        className="flex-1 bg-transparent text-indigo-300 font-bold focus:outline-none text-xs ml-0.5"
+                      />
+                    ) : (
+                      <div className="flex items-center justify-between flex-1 ml-0.5">
+                        <span className="text-slate-400 font-bold text-xs tracking-widest font-mono">-----</span>
+                        <span className="text-[10px] text-amber-400 flex items-center gap-1 font-sans">
+                          <Lock className="w-3 h-3" />
+                          <span>Locked</span>
+                        </span>
+                      </div>
+                    )}
                   </div>
                 </div>
               </div>
@@ -1070,7 +1094,7 @@ export const BuilderStudio: React.FC<BuilderStudioProps> = ({
                 ) : (
                   <>
                     <span className="text-slate-400 font-mono text-[11px] truncate max-w-sm">
-                      Website Slug: <strong className="text-emerald-400">{site.slug}</strong>
+                      Website Slug: <strong className="text-slate-400 font-mono tracking-widest">-----</strong>
                     </span>
                     <span className="text-amber-400 text-[11px] font-semibold flex items-center gap-1">
                       <Lock className="w-3.5 h-3.5" />
@@ -1852,23 +1876,21 @@ export const BuilderStudio: React.FC<BuilderStudioProps> = ({
                 <div className="p-4 rounded-2xl bg-black/40 border border-white/10 text-xs font-mono space-y-1.5">
                   <div className="flex justify-between"><span className="text-slate-400">Recipient:</span> <strong className="text-white">{site.recipientName || 'Special One'}</strong></div>
                   <div className="flex justify-between"><span className="text-slate-400">Occasion:</span> <strong className="text-white capitalize">{site.occasion}</strong></div>
-                  <div className="flex justify-between"><span className="text-slate-400">Request Slug:</span> <strong className="text-emerald-400">{site.slug}</strong></div>
+                  <div className="flex justify-between">
+                    <span className="text-slate-400">Request Slug:</span> 
+                    <strong className="text-slate-400 font-mono tracking-widest">{isAdminMode ? site.slug : '-----'}</strong>
+                  </div>
                   <div className="flex justify-between"><span className="text-slate-400">Custom Domain (.com):</span> <strong className="text-amber-400">🔒 Locked (Activated after payment)</strong></div>
                 </div>
 
-                {/* Direct Preview Link Bar */}
-                <div className="p-3 bg-slate-900 rounded-xl border border-white/10 flex flex-wrap items-center justify-between gap-2 text-xs">
-                  <span className="text-slate-300 font-mono text-[11px] truncate max-w-sm">
-                    Direct Link: <strong className="text-emerald-400">{directPreviewUrl}</strong>
-                  </span>
-                  <button
-                    type="button"
-                    onClick={handleCopyDirectLink}
-                    className="px-3 py-1.5 rounded-lg bg-emerald-600/30 hover:bg-emerald-600/50 text-emerald-200 border border-emerald-500/40 text-[11px] font-bold flex items-center gap-1.5 cursor-pointer"
-                  >
-                    {copiedDirectLink ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
-                    <span>{copiedDirectLink ? 'Copied Link!' : 'Copy Preview Link'}</span>
-                  </button>
+                {/* Secure Status Notice: Direct Link & QR Code Delivered After Payment Confirmation */}
+                <div className="p-3.5 bg-slate-900/90 rounded-2xl border border-amber-500/30 flex items-center justify-between gap-3 text-xs">
+                  <div className="flex items-center gap-2.5 text-amber-300">
+                    <Lock className="w-4 h-4 text-amber-400 shrink-0" />
+                    <span className="text-xs leading-relaxed">
+                      Shareable Live Link & Gift Hamper QR Code will be unlocked & delivered directly to your WhatsApp after payment confirmation.
+                    </span>
+                  </div>
                 </div>
 
                 <div className="flex flex-col sm:flex-row gap-3">
