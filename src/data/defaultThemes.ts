@@ -133,5 +133,71 @@ export const DEFAULT_THEMES: ThemeConfig[] = [
       sparkles: true,
       envelopeUnwrap: true
     }
+  },
+  {
+    id: 'graduation-regal',
+    name: 'Graduation Glory',
+    occasion: 'graduation',
+    tagline: 'Regal navy blue, celebratory gold sparkles, diploma reveal & soaring mortarboard caps',
+    primaryColor: '#1d4ed8',
+    secondaryColor: '#f59e0b',
+    accentColor: '#fbbf24',
+    bgColor: 'from-blue-950 via-slate-950 to-indigo-950',
+    textColor: '#ffffff',
+    cardBg: 'rgba(29, 78, 216, 0.1)',
+    fontFamily: 'serif',
+    bannerImage: 'https://images.unsplash.com/photo-1523050854058-8df90110c9f1?auto=format&fit=crop&w=1200&q=80',
+    badge: 'Graduation Special',
+    effects: {
+      flyingHearts: false,
+      flyingBalloons: true,
+      confettiOnLoad: true,
+      sparkles: true,
+      envelopeUnwrap: true
+    }
+  },
+  {
+    id: 'congratulations-cheers',
+    name: 'Golden Victory & Cheers',
+    occasion: 'congratulations',
+    tagline: 'Grand celebration for promotions, triumphs, milestone achievements & proud victories',
+    primaryColor: '#059669',
+    secondaryColor: '#d97706',
+    accentColor: '#fbbf24',
+    bgColor: 'from-emerald-950 via-slate-950 to-amber-950',
+    textColor: '#fef3c7',
+    cardBg: 'rgba(5, 150, 105, 0.1)',
+    fontFamily: 'sans',
+    bannerImage: 'https://images.unsplash.com/photo-1514525253161-7a46d19cd819?auto=format&fit=crop&w=1200&q=80',
+    badge: 'Celebration Special',
+    effects: {
+      flyingHearts: false,
+      flyingBalloons: true,
+      confettiOnLoad: true,
+      sparkles: true,
+      envelopeUnwrap: true
+    }
+  },
+  {
+    id: 'others-studio',
+    name: 'Custom Celebration Canvas',
+    occasion: 'others',
+    tagline: 'Create any unique occasion: custom title, bespoke colors, personalized story & celebration vibe',
+    primaryColor: '#8b5cf6',
+    secondaryColor: '#ec4899',
+    accentColor: '#06b6d4',
+    bgColor: 'from-purple-950 via-slate-950 to-pink-950',
+    textColor: '#ffffff',
+    cardBg: 'rgba(139, 92, 246, 0.1)',
+    fontFamily: 'sans',
+    bannerImage: 'https://images.unsplash.com/photo-1492684223066-81342ee5ff30?auto=format&fit=crop&w=1200&q=80',
+    badge: 'Design Your Own ✨',
+    effects: {
+      flyingHearts: true,
+      flyingBalloons: true,
+      confettiOnLoad: true,
+      sparkles: true,
+      envelopeUnwrap: true
+    }
   }
 ];

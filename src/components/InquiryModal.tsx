@@ -147,8 +147,9 @@ export const InquiryModal: React.FC<InquiryModalProps> = ({ isOpen, onClose }) =
                     <option value="Valentines">Valentine's Day 🌹</option>
                     <option value="Sorry">Heartfelt Apology ("Sorry") 🥺</option>
                     <option value="Proposal">Romantic Proposal 💎</option>
-                    <option value="Graduation">Graduation / Milestone 🎓</option>
-                    <option value="Custom">Custom Event ✨</option>
+                    <option value="Graduation">Graduation / Academic Milestone 🎓</option>
+                    <option value="Congratulations">Congratulations & Victory 🏆</option>
+                    <option value="Others">Others / Custom Celebration ✨</option>
                   </select>
                 </div>
 

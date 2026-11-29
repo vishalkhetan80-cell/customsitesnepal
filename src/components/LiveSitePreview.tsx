@@ -43,6 +43,8 @@ export const LiveSitePreview: React.FC<LiveSitePreviewProps> = ({
   const [scratchRevealed, setScratchRevealed] = useState(false);
   const [candlesBlown, setCandlesBlown] = useState(false);
   const [ringBoxOpen, setRingBoxOpen] = useState(false);
+  const [graduationCapTossed, setGraduationCapTossed] = useState(false);
+  const [champagnePopped, setChampagnePopped] = useState(false);
   const [proposalAnswer, setProposalAnswer] = useState<string | null>(null);
   const [forgivenessLevel, setForgivenessLevel] = useState(site.apologyForgivenessScore || 60);
   const [copiedLink, setCopiedLink] = useState(false);
@@ -380,7 +382,7 @@ export const LiveSitePreview: React.FC<LiveSitePreviewProps> = ({
 
             {ringBoxOpen && (
               <div className="mt-8 space-y-4 animate-fadeIn">
-                <p className="text-xl font-bold text-white">Anushka, will you make me the happiest man alive?</p>
+                <p className="text-xl font-bold text-white">{site.recipientName || 'My Love'}, will you make me the happiest person alive?</p>
                 <div className="flex items-center justify-center gap-4">
                   <button
                     onClick={handleProposalYes}
@@ -403,6 +405,142 @@ export const LiveSitePreview: React.FC<LiveSitePreviewProps> = ({
                 )}
               </div>
             )}
+          </div>
+        )}
+
+        {/* Interactive Occasion Special: Graduation Cap Toss */}
+        {site.occasion === 'graduation' && (
+          <div className="bg-gradient-to-br from-blue-950/60 via-slate-950 to-indigo-950/60 border border-blue-400/30 backdrop-blur-2xl rounded-3xl p-8 text-center max-w-lg mx-auto shadow-2xl">
+            <h3 className="text-2xl font-bold text-white mb-2">
+              Toss the Graduation Cap! 🎓✨
+            </h3>
+            <p className="text-xs text-slate-300 mb-6">
+              Tap the mortarboard cap to launch it high into the air with gold confetti!
+            </p>
+
+            <div
+              onClick={() => {
+                setGraduationCapTossed(!graduationCapTossed);
+                confetti({
+                  particleCount: 130,
+                  spread: 85,
+                  origin: { y: 0.6 },
+                  colors: ['#1d4ed8', '#f59e0b', '#fbbf24', '#ffffff']
+                });
+              }}
+              className="cursor-pointer inline-block transform transition-transform hover:scale-110 active:scale-95 py-2 select-none"
+            >
+              <div className="text-7xl animate-bounce">
+                🎓
+              </div>
+            </div>
+
+            <div className="mt-4">
+              <button
+                onClick={() => {
+                  setGraduationCapTossed(!graduationCapTossed);
+                  confetti({
+                    particleCount: 130,
+                    spread: 85,
+                    origin: { y: 0.6 },
+                    colors: ['#1d4ed8', '#f59e0b', '#fbbf24', '#ffffff']
+                  });
+                }}
+                className="px-5 py-2.5 rounded-full text-xs font-bold bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white shadow-lg shadow-blue-600/30 transition-all cursor-pointer"
+              >
+                {graduationCapTossed ? 'Toss Again! 🎓✨' : 'Toss Caps & Gold Confetti 🎉'}
+              </button>
+            </div>
+          </div>
+        )}
+
+        {/* Interactive Occasion Special: Champagne Pop for Congratulations */}
+        {site.occasion === 'congratulations' && (
+          <div className="bg-gradient-to-br from-emerald-950/60 via-slate-950 to-amber-950/60 border border-emerald-400/30 backdrop-blur-2xl rounded-3xl p-8 text-center max-w-lg mx-auto shadow-2xl">
+            <h3 className="text-2xl font-bold text-white mb-2">
+              Pop the Champagne & Toast! 🍾🥂
+            </h3>
+            <p className="text-xs text-slate-300 mb-6">
+              Tap to pop the cork and raise a glass to this monumental victory!
+            </p>
+
+            <div
+              onClick={() => {
+                setChampagnePopped(!champagnePopped);
+                confetti({
+                  particleCount: 140,
+                  spread: 90,
+                  origin: { y: 0.55 },
+                  colors: ['#059669', '#eab308', '#fbbf24', '#fef08a']
+                });
+              }}
+              className="cursor-pointer inline-block transform transition-transform hover:scale-110 active:scale-95 py-2 select-none"
+            >
+              <div className="text-7xl">
+                {champagnePopped ? '🥂' : '🍾'}
+              </div>
+            </div>
+
+            <div className="mt-4">
+              <button
+                onClick={() => {
+                  setChampagnePopped(!champagnePopped);
+                  confetti({
+                    particleCount: 140,
+                    spread: 90,
+                    origin: { y: 0.55 },
+                    colors: ['#059669', '#eab308', '#fbbf24', '#fef08a']
+                  });
+                }}
+                className="px-5 py-2.5 rounded-full text-xs font-bold bg-gradient-to-r from-emerald-600 to-amber-600 hover:from-emerald-500 hover:to-amber-500 text-white shadow-lg shadow-emerald-600/30 transition-all cursor-pointer"
+              >
+                {champagnePopped ? 'Raise Another Toast! 🥂' : 'Pop The Champagne! 🍾🎉'}
+              </button>
+            </div>
+          </div>
+        )}
+
+        {/* Interactive Occasion Special: Custom Celebration Sparkler */}
+        {(site.occasion === 'others' || site.occasion === 'custom') && (
+          <div className="bg-gradient-to-br from-purple-950/60 via-slate-950 to-pink-950/60 border border-purple-400/30 backdrop-blur-2xl rounded-3xl p-8 text-center max-w-lg mx-auto shadow-2xl">
+            <h3 className="text-2xl font-bold text-white mb-2">
+              {site.customOccasionName ? `Celebrate ${site.customOccasionName}! ✨` : 'Celebrate This Special Moment! ✨'}
+            </h3>
+            <p className="text-xs text-slate-300 mb-6">
+              Tap to shower celebratory sparkles and confetti for {site.recipientName || 'our star'}!
+            </p>
+
+            <div
+              onClick={() => {
+                confetti({
+                  particleCount: 130,
+                  spread: 85,
+                  origin: { y: 0.6 },
+                  colors: ['#8b5cf6', '#ec4899', '#06b6d4', '#f59e0b']
+                });
+              }}
+              className="cursor-pointer inline-block transform transition-transform hover:scale-110 active:scale-95 py-2 select-none"
+            >
+              <div className="text-7xl animate-pulse">
+                ✨
+              </div>
+            </div>
+
+            <div className="mt-4">
+              <button
+                onClick={() => {
+                  confetti({
+                    particleCount: 130,
+                    spread: 85,
+                    origin: { y: 0.6 },
+                    colors: ['#8b5cf6', '#ec4899', '#06b6d4', '#f59e0b']
+                  });
+                }}
+                className="px-5 py-2.5 rounded-full text-xs font-bold bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-500 hover:to-pink-500 text-white shadow-lg shadow-purple-600/30 transition-all cursor-pointer"
+              >
+                Shower Celebration Sparkles ✨🎉
+              </button>
+            </div>
           </div>
         )}
 

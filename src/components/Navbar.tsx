@@ -77,6 +77,18 @@ export const Navbar: React.FC<NavbarProps> = ({
             >
               💎 Proposal
             </button>
+            <button
+              onClick={() => onSelectDemo('graduation-kiran')}
+              className="px-3 py-1.5 rounded-xl text-xs font-semibold text-slate-300 hover:text-white hover:bg-white/10 transition-colors"
+            >
+              🎓 Graduation
+            </button>
+            <button
+              onClick={() => onSelectDemo('congratulations-shreya')}
+              className="px-3 py-1.5 rounded-xl text-xs font-semibold text-slate-300 hover:text-white hover:bg-white/10 transition-colors"
+            >
+              🏆 Congrats
+            </button>
 
             <span className="h-4 w-px bg-white/20 mx-2" />
 
@@ -165,9 +177,21 @@ export const Navbar: React.FC<NavbarProps> = ({
               </button>
               <button
                 onClick={() => { onSelectDemo('proposal-anushka'); setMobileMenuOpen(false); }}
+                className="p-2.5 rounded-xl bg-white/5 text-left text-xs font-semibold text-slate-200"
+              >
+                💎 Proposal
+              </button>
+              <button
+                onClick={() => { onSelectDemo('graduation-kiran'); setMobileMenuOpen(false); }}
+                className="p-2.5 rounded-xl bg-white/5 text-left text-xs font-semibold text-slate-200"
+              >
+                🎓 Graduation
+              </button>
+              <button
+                onClick={() => { onSelectDemo('congratulations-shreya'); setMobileMenuOpen(false); }}
                 className="p-2.5 rounded-xl bg-white/5 text-left text-xs font-semibold text-slate-200 col-span-2"
               >
-                💎 Surprise Proposal (Will You Marry Me?)
+                🏆 Congratulations
               </button>
             </div>
 

@@ -5,6 +5,8 @@ export type OccasionType =
   | 'sorry'
   | 'proposal'
   | 'graduation'
+  | 'congratulations'
+  | 'others'
   | 'custom';
 
 export type MusicSourceType = 'spotify' | 'youtube' | 'apple' | 'preset' | 'custom_audio';
@@ -60,6 +62,7 @@ export interface SiteData {
   // Basic Details
   recipientName: string;
   senderName: string;
+  customOccasionName?: string;
   headline: string;
   subheadline: string;
   eventDate?: string;

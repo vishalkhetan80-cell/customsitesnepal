@@ -42,21 +42,23 @@ interface BuilderStudioProps {
 }
 
 // Helper to generate clean URL slug
-const generateSlug = (recipient: string, occasion: string): string => {
+const generateSlug = (recipient: string, occasion: string, customOccasion?: string): string => {
   const cleanName = (recipient || 'special-one')
     .toLowerCase()
     .replace(/[^a-z0-9]/g, '-')
     .replace(/-+/g, '-')
     .replace(/^-|-$/g, '');
-  const cleanOcc = occasion.toLowerCase().replace(/[^a-z0-9]/g, '');
-  return `${cleanName}-${cleanOcc}`;
+  const occLabel = (occasion === 'others' && customOccasion) ? customOccasion : occasion;
+  const cleanOcc = occLabel.toLowerCase().replace(/[^a-z0-9]/g, '');
+  return `${cleanName}-${cleanOcc || 'celebration'}`;
 };
 
 // Helper to generate clean suggested custom domain
-const generateDomain = (recipient: string, occasion: string): string => {
+const generateDomain = (recipient: string, occasion: string, customOccasion?: string): string => {
   const cleanName = (recipient || 'special').toLowerCase().replace(/[^a-z0-9]/g, '');
-  const cleanOcc = occasion.toLowerCase().replace(/[^a-z0-9]/g, '');
-  return `${cleanName}${cleanOcc}.com`;
+  const occLabel = (occasion === 'others' && customOccasion) ? customOccasion : occasion;
+  const cleanOcc = occLabel.toLowerCase().replace(/[^a-z0-9]/g, '');
+  return `${cleanName}${cleanOcc || 'celebration'}.com`;
 };
 
 // Helper for preset chapter milestones by occasion
@@ -97,6 +99,27 @@ const getPresetMilestones = (occ: OccasionType, recipient: string): TimelineEven
       { id: 'm3', date: 'Tonight', title: 'The Big Question 💎', description: 'One velvet box, one question, two souls united forever.' },
     ];
   }
+  if (occ === 'graduation') {
+    return [
+      { id: 'm1', date: 'Freshman Days', title: 'Where The Dream Began 📚', description: 'Stepping onto campus with ambition, excitement, and big goals.' },
+      { id: 'm2', date: 'Late Nights', title: 'Conquering All-Nighters & Exams ☕', description: 'Countless study sessions, group projects, and memories that forged resilience.' },
+      { id: 'm3', date: 'Graduation Day', title: 'Degree Earned & Cap In The Air 🎓', description: `${name} stepping proudly across the stage into a bright future!` },
+    ];
+  }
+  if (occ === 'congratulations') {
+    return [
+      { id: 'm1', date: 'Setting The Goal', title: 'Dreaming Big 🎯', description: 'Aiming high and daring to pursue an ambitious milestone.' },
+      { id: 'm2', date: 'The Grind', title: 'Relentless Dedication 💪', description: 'Putting in tireless effort, learning, and never giving up along the way.' },
+      { id: 'm3', date: 'Victory Today', title: 'Cheers to Your Success! 🏆🎉', description: `Celebrating ${name}'s incredible achievement and victory with everyone who loves you.` },
+    ];
+  }
+  if (occ === 'others' || occ === 'custom') {
+    return [
+      { id: 'm1', date: 'Chapter 1', title: 'The Spark & Start ✨', description: 'Every memorable journey begins with a special moment.' },
+      { id: 'm2', date: 'Chapter 2', title: 'Unforgettable Memories 🌟', description: 'Cherishing laughter, milestones, and meaningful experiences together.' },
+      { id: 'm3', date: 'Today', title: 'Celebrating This Grand Milestone 🥂', description: `Honoring ${name} on this beautiful, customized celebration!` },
+    ];
+  }
   return [
     { id: 'm1', date: 'Chapter 1', title: 'Where it all began', description: 'The start of an unforgettable journey together.' },
     { id: 'm2', date: 'Chapter 2', title: 'Special Milestones', description: 'Making memories that we will cherish forever.' },
@@ -133,13 +156,28 @@ export const BuilderStudio: React.FC<BuilderStudioProps> = ({
 
   // Recipient Name change: automatically syncs slug and suggested custom domain!
   const handleRecipientNameChange = (name: string) => {
-    const updatedSlug = generateSlug(name, site.occasion);
-    const updatedDomain = generateDomain(name, site.occasion);
+    const updatedSlug = generateSlug(name, site.occasion, site.customOccasionName);
+    const updatedDomain = generateDomain(name, site.occasion, site.customOccasionName);
     onUpdateSite({
       ...site,
       recipientName: name,
       slug: updatedSlug,
       customDomain: updatedDomain
+    });
+  };
+
+  // Custom Occasion Name change: automatically updates slug, domain, and headlines for 'others'
+  const handleCustomOccasionNameChange = (customName: string) => {
+    const recName = site.recipientName.trim() || 'My Favorite Person';
+    const updatedSlug = generateSlug(recName, 'others', customName);
+    const updatedDomain = generateDomain(recName, 'others', customName);
+    onUpdateSite({
+      ...site,
+      customOccasionName: customName,
+      slug: updatedSlug,
+      customDomain: updatedDomain,
+      headline: customName ? `Celebrating ${customName}, ${recName}! ✨` : site.headline,
+      subheadline: customName ? `A special customized website to celebrate ${customName} in grand style!` : site.subheadline,
     });
   };
 
@@ -298,8 +336,8 @@ export const BuilderStudio: React.FC<BuilderStudioProps> = ({
     let secret = '';
 
     const recName = site.recipientName.trim() || 'My Favorite Person';
-    const updatedSlug = generateSlug(recName, occ);
-    const updatedDomain = generateDomain(recName, occ);
+    const updatedSlug = generateSlug(recName, occ, occ === 'others' ? site.customOccasionName : undefined);
+    const updatedDomain = generateDomain(recName, occ, occ === 'others' ? site.customOccasionName : undefined);
 
     if (occ === 'birthday') {
       headline = `Happy Birthday, ${recName}! 🎂✨`;
@@ -326,6 +364,22 @@ export const BuilderStudio: React.FC<BuilderStudioProps> = ({
       subheadline = 'I want to spend every sunrise and sunset of my life by your side.';
       letter = `From the moment you entered my world, I knew you were the one. I want to build a lifetime of memories, laugh through every storm, and hold your hand forever. Will you do me the greatest honor of becoming my wife?`;
       secret = 'Look under the seat for the ring box! 💍✨';
+    } else if (occ === 'graduation') {
+      headline = `Congratulations Graduate, ${recName}! 🎓✨`;
+      subheadline = 'The tassel was worth the hassle! So incredibly proud of all your hard work and achievements.';
+      letter = `Dearest ${recName},\n\nYou did it! Watching your dedication, late-night study sessions, and perseverance culminate in this graduation milestone is an inspiration to all of us.\n\nNever forget how hard you worked to get here. The world is waiting for your talents, passion, and brilliance. Congratulations on your graduation!\n\nCaps off to you! 🎓✨`;
+      secret = 'Your real graduation gift is waiting for you tonight! 🎁🥂';
+    } else if (occ === 'congratulations') {
+      headline = `Huge Congratulations, ${recName}! 🏆🎉`;
+      subheadline = 'Celebrating this incredible milestone and victory with immense pride and joy!';
+      letter = `Dear ${recName},\n\nYour hard work, patience, and unrelenting dedication have truly paid off. Milestones like this come only to those who dare to dream big and put in the real effort.\n\nWe couldn't be prouder of this triumph. Here's to celebrating your win today and all the bigger heights you will reach next!`;
+      secret = 'Your celebration treat is on us! Check with the sender! 🥂🍾';
+    } else if (occ === 'others' || occ === 'custom') {
+      const customTitle = site.customOccasionName || 'Special Milestone';
+      headline = `Celebrating ${customTitle}, ${recName}! ✨`;
+      subheadline = 'A personalized website crafted especially to celebrate this unique occasion.';
+      letter = `Dearest ${recName},\n\nSpecial moments deserve to be celebrated in a special way! This website was customized just for you to mark this meaningful milestone.\n\nThank you for bringing so much brightness to our lives. Here's to making memories that will last forever!`;
+      secret = 'A special surprise is waiting for you! 🎁';
     }
 
     const matchingTheme = DEFAULT_THEMES.find(t => t.occasion === occ) || DEFAULT_THEMES[0];
@@ -431,29 +485,97 @@ export const BuilderStudio: React.FC<BuilderStudioProps> = ({
         <label className="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-3">
           1. Select Occasion Presets (Auto-Configures Theme, Story, Slug & Domain)
         </label>
-        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-2.5">
+        <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-2.5">
           {[
             { id: 'birthday', label: 'Birthday 🎂', icon: '🎉' },
             { id: 'anniversary', label: 'Anniversary 💍', icon: '🥂' },
-            { id: 'valentines', label: 'Valentine\'s ❤️', icon: '🌹' },
+            { id: 'valentines', label: "Valentine's ❤️", icon: '🌹' },
             { id: 'sorry', label: 'Apology / Sorry 🥺', icon: '🕊️' },
             { id: 'proposal', label: 'Proposal 💎', icon: '💍' },
+            { id: 'graduation', label: 'Graduation 🎓', icon: '🎓' },
+            { id: 'congratulations', label: 'Congratulations 🏆', icon: '🍾' },
+            { id: 'others', label: 'Others / Custom ✨', icon: '✨' },
           ].map((item) => (
             <button
               key={item.id}
               onClick={() => loadOccasionTemplate(item.id as OccasionType)}
-              className={`p-3 rounded-2xl border text-left flex items-center space-x-2.5 transition-all ${
+              className={`p-3 rounded-2xl border text-left flex items-center space-x-2 transition-all cursor-pointer ${
                 site.occasion === item.id
                   ? 'bg-rose-600/20 border-rose-500 text-white shadow-md shadow-rose-600/20 scale-[1.02]'
                   : 'bg-slate-900/60 border-white/10 text-slate-300 hover:border-white/20 hover:text-white'
               }`}
             >
-              <span className="text-xl">{item.icon}</span>
-              <span className="text-xs font-bold leading-tight">{item.label}</span>
+              <span className="text-xl shrink-0">{item.icon}</span>
+              <span className="text-xs font-bold leading-tight truncate">{item.label}</span>
             </button>
           ))}
         </div>
       </div>
+
+      {/* Dedicated Section for Others / Custom Occasions */}
+      {(site.occasion === 'others' || site.occasion === 'custom') && (
+        <div className="mb-8 p-5 sm:p-6 rounded-3xl bg-gradient-to-br from-purple-950/40 via-slate-900 to-pink-950/30 border border-purple-500/30 shadow-2xl space-y-4 animate-fadeIn">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-white/10 pb-3">
+            <div>
+              <div className="flex items-center space-x-2 text-purple-400 text-xs font-bold uppercase tracking-wider">
+                <Sparkles className="w-4 h-4" />
+                <span>Custom Occasion Studio (Create Your Own Celebration)</span>
+              </div>
+              <h3 className="text-base sm:text-lg font-bold text-white mt-1">
+                Design Your Own Unique Occasion
+              </h3>
+              <p className="text-xs text-slate-400">
+                Craft a website for Baby Showers, Farewells, Promotions, Housewarmings, Pet Birthdays, or any event!
+              </p>
+            </div>
+            <span className="px-3 py-1 rounded-full bg-purple-500/20 text-purple-300 text-[11px] font-semibold border border-purple-500/40 self-start sm:self-auto">
+              ✨ Freeform Custom Mode
+            </span>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div>
+              <label className="block text-xs font-semibold text-slate-300 mb-1.5">
+                What is this celebration for? (Custom Occasion Name) *
+              </label>
+              <input
+                type="text"
+                placeholder="e.g. Baby Shower, Farewell Party, Friendship Day, Housewarming..."
+                value={site.customOccasionName || ''}
+                onChange={(e) => handleCustomOccasionNameChange(e.target.value)}
+                className="w-full px-4 py-2.5 rounded-xl bg-slate-950 border border-purple-500/40 text-sm text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-purple-400"
+              />
+            </div>
+
+            <div>
+              <label className="block text-xs font-semibold text-slate-300 mb-1.5">
+                Quick Idea Suggestions (Click to Apply):
+              </label>
+              <div className="flex flex-wrap gap-1.5">
+                {[
+                  'Baby Shower 🍼',
+                  'Farewell Party ✈️',
+                  'Housewarming 🏡',
+                  'New Job / Promotion 💼',
+                  'Mother\'s Day 💐',
+                  'Friendship Day 🌟',
+                  'Pet Celebration 🐾',
+                  'Retirement Party 🥂'
+                ].map((idea) => (
+                  <button
+                    key={idea}
+                    type="button"
+                    onClick={() => handleCustomOccasionNameChange(idea)}
+                    className="px-2.5 py-1 rounded-lg bg-white/5 hover:bg-purple-500/20 border border-white/10 hover:border-purple-400 text-[11px] text-slate-300 hover:text-white transition-all cursor-pointer"
+                  >
+                    {idea}
+                  </button>
+                ))}
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Theme Cards Shelf - Visual Theme Previews with Actual Cover Samples & Aesthetics */}
       <div className="mb-8">

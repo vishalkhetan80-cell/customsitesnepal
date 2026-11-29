@@ -322,5 +322,129 @@ export const DEMO_SITES: Record<string, SiteData> = {
     autoPlayAudio: true,
     creatorPhone: '+9779866266021',
     createdAt: '2026-11-20'
+  },
+  'graduation-kiran': {
+    id: 'demo-graduation',
+    slug: 'kiran-graduation-class-of-2026',
+    customDomain: 'kirangraduate.com',
+    occasion: 'graduation',
+    themeId: 'graduation-regal',
+    themeConfig: DEFAULT_THEMES.find(t => t.id === 'graduation-regal') || DEFAULT_THEMES[0],
+    recipientName: 'Kiran KC',
+    senderName: 'Proud Family & Friends',
+    headline: 'Congratulations Graduate, Kiran! 🎓✨',
+    subheadline: 'The tassel was worth the hassle! Cheers to all your dedication, brilliance, and success.',
+    eventDate: '2026-12-05',
+    letterHeading: 'To Our Inspiring Graduate',
+    mainLetter: 'Dear Kiran,\n\nWatching you walk across that stage to receive your degree fills our hearts with boundless pride. From the early morning lectures and intense exam weeks to this glorious graduation milestone, your dedication has shone brightly.\n\nTake pride in how far you have come, and have faith in how far you can go. The world is yours to conquer!\n\nCaps off to you! 🎓🥂',
+    secretMessage: 'Your graduation trip tickets are booked! Check your WhatsApp! ✈️🎁',
+    flyingHeartsActive: false,
+    flyingBalloonsActive: true,
+    enableScratchCard: true,
+    enableEnvelopeReveal: true,
+    enableCountDown: true,
+    photos: [
+      {
+        id: 'gp1',
+        url: 'https://images.unsplash.com/photo-1523050854058-8df90110c9f1?auto=format&fit=crop&w=800&q=80',
+        caption: 'Tossing our caps into the sky! Class of 2026 🎓',
+        rotation: -2
+      },
+      {
+        id: 'gp2',
+        url: 'https://images.unsplash.com/photo-1541339907198-e08756dedf3f?auto=format&fit=crop&w=800&q=80',
+        caption: 'Campus library late nights with our study squad 📚✨',
+        rotation: 3
+      }
+    ],
+    timeline: [
+      {
+        id: 'gt1',
+        date: '2022',
+        title: 'Where the Journey Began 📚',
+        description: 'First steps on campus with grand aspirations.'
+      },
+      {
+        id: 'gt2',
+        date: '2024',
+        title: 'Overcoming the Hardest Exams 💪',
+        description: 'Pulling all-nighters and building lifelong friendships.'
+      },
+      {
+        id: 'gt3',
+        date: 'Today',
+        title: 'Degree Completed & Cap in the Air 🎓',
+        description: 'Stepping forward into greatness with proud hearts.'
+      }
+    ],
+    musicType: 'preset',
+    musicUrl: 'https://assets.mixkit.co/music/preview/mixkit-inspiring-cinematic-ambient-1162.mp3',
+    musicTitle: 'Pomp & Inspiring Triumph',
+    musicArtist: 'Symphonic Cinematic Strings',
+    autoPlayAudio: true,
+    creatorPhone: '+9779866266021',
+    createdAt: '2026-11-29'
+  },
+  'congratulations-shreya': {
+    id: 'demo-congrats',
+    slug: 'congratulations-shreya-milestone',
+    customDomain: 'shreyavictory.com',
+    occasion: 'congratulations',
+    themeId: 'congratulations-cheers',
+    themeConfig: DEFAULT_THEMES.find(t => t.id === 'congratulations-cheers') || DEFAULT_THEMES[0],
+    recipientName: 'Shreya Adhikari',
+    senderName: 'Your Biggest Cheerleaders',
+    headline: 'Huge Congratulations, Shreya! 🏆🎉',
+    subheadline: 'Celebrating this monumental achievement and proud victory with all our hearts!',
+    eventDate: '2026-12-10',
+    letterHeading: 'A Salute to Your Victory',
+    mainLetter: 'Dear Shreya,\n\nSuccess comes to those who dare to dream and refuse to give up. You worked tirelessly behind the scenes when nobody was watching, and today we celebrate your triumph!\n\nThis is just the beginning of many more milestones to come. Pop the champagne, celebrate yourself, and keep soaring higher!\n\nSo proud of you always! 🥂🏆',
+    secretMessage: 'Dinner and drinks are on us tonight at 7:30 PM! 🍾✨',
+    flyingHeartsActive: false,
+    flyingBalloonsActive: true,
+    enableScratchCard: true,
+    enableEnvelopeReveal: true,
+    enableCountDown: true,
+    photos: [
+      {
+        id: 'cp1',
+        url: 'https://images.unsplash.com/photo-1514525253161-7a46d19cd819?auto=format&fit=crop&w=800&q=80',
+        caption: 'Pop the champagne! Celebration night 🥂',
+        rotation: 2
+      },
+      {
+        id: 'cp2',
+        url: 'https://images.unsplash.com/photo-1492684223066-81342ee5ff30?auto=format&fit=crop&w=800&q=80',
+        caption: 'Victory smiles with our favorite people 🎉',
+        rotation: -3
+      }
+    ],
+    timeline: [
+      {
+        id: 'ct1',
+        date: 'Day 1',
+        title: 'Setting the Ambitious Goal 🎯',
+        description: 'Daring to dream big when it felt impossible.'
+      },
+      {
+        id: 'ct2',
+        date: 'The Grind',
+        title: 'Tireless Dedication & Grit 💪',
+        description: 'Working late hours with unrelenting commitment.'
+      },
+      {
+        id: 'ct3',
+        date: 'Victory Day',
+        title: 'Raising the Trophy! 🏆🍾',
+        description: 'Reaping the rewards of hard work and triumph.'
+      }
+    ],
+    musicType: 'preset',
+    musicUrl: 'https://assets.mixkit.co/music/preview/mixkit-celebration-happiness-guitar-14.mp3',
+    musicTitle: 'Celebration Strings',
+    musicArtist: 'Acoustic Cheers Ensemble',
+    autoPlayAudio: true,
+    creatorPhone: '+9779866266021',
+    createdAt: '2026-11-29'
   }
 };
