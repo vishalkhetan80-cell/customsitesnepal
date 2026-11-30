@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Send, CheckCircle2, PhoneCall, Sparkles, X, Calendar, MessageSquare, User, Mail } from 'lucide-react';
 import { submitInquiryToSupabase } from '../lib/supabase';
+import { DateInputDDMMYYYY } from './DateInputDDMMYYYY';
 
 interface InquiryModalProps {
   isOpen: boolean;
@@ -154,16 +155,16 @@ export const InquiryModal: React.FC<InquiryModalProps> = ({ isOpen, onClose }) =
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold text-slate-300 mb-1">Target Date</label>
-                  <div className="relative">
-                    <Calendar className="w-4 h-4 text-slate-500 absolute left-3.5 top-3" />
-                    <input
-                      type="date"
-                      value={targetDate}
-                      onChange={(e) => setTargetDate(e.target.value)}
-                      className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-slate-950 border border-white/10 text-sm text-white focus:outline-none focus:border-rose-400"
-                    />
-                  </div>
+                  <label className="block text-xs font-semibold text-slate-300 mb-1 flex items-center justify-between">
+                    <span>Target Date</span>
+                    <span className="text-[10px] text-rose-400 font-mono">Format: DD/MM/YYYY</span>
+                  </label>
+                  <DateInputDDMMYYYY
+                    value={targetDate}
+                    onChange={(iso) => setTargetDate(iso)}
+                    className="w-full px-4 py-2.5 rounded-xl bg-slate-950 border border-white/10 text-sm text-white focus:outline-none focus:border-rose-400"
+                    placeholder="DD/MM/YYYY"
+                  />
                 </div>
               </div>
 

@@ -170,10 +170,10 @@ export const App: React.FC = () => {
           setIsAdminMode(true);
           setView('builder');
         } else {
-          // Require Owner PIN: Keep admin privileges locked until correct secret PIN is verified
+          // Require Owner Password: Keep admin privileges locked until correct secret password is verified
           setIsAdminMode(false);
           setIsAdminPinModalOpen(true);
-          setView('builder');
+          setView('home');
         }
       } else {
         setView('preview');
@@ -377,13 +377,20 @@ export const App: React.FC = () => {
         onClose={() => setIsInquiryModalOpen(false)}
       />
 
-      {/* Admin Owner PIN Security Gate Modal */}
+      {/* Admin Owner Password Security Gate Modal */}
       <AdminPinModal
         isOpen={isAdminPinModalOpen}
-        onClose={() => setIsAdminPinModalOpen(false)}
+        onClose={() => {
+          setIsAdminPinModalOpen(false);
+          if (!isAdminMode) {
+            setView('home');
+            window.history.replaceState({}, '', '/');
+          }
+        }}
         onSuccess={() => {
           setIsAdminMode(true);
           setView('builder');
+          window.scrollTo({ top: 0, behavior: 'smooth' });
         }}
         targetSlug={currentSite.slug}
       />

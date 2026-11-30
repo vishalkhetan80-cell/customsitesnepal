@@ -108,8 +108,7 @@ export const DomainModal: React.FC<DomainModalProps> = ({
     const text = encodeURIComponent(
       `Hello! 🎉 Your special occasion website for ${site.recipientName || 'your loved one'} is ready for preview!\n\n` +
       `🔗 Direct Preview Link:\n${directPreviewUrl}\n\n` +
-      `Tap the link above to view your website with music, photos, envelope letter, and secret scratch card! ✨\n` +
-      `Once payment is confirmed, we will activate your custom domain (${domainInput || 'yourname.com'}) worldwide! 🚀`
+      `Tap the link above to view your website with music, photos, envelope letter, and secret scratch card! ✨`
     );
     window.open(`https://api.whatsapp.com/send?phone=9779866266021&text=${text}`, '_blank');
   };

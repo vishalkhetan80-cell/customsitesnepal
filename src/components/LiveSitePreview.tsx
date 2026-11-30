@@ -121,8 +121,8 @@ export const LiveSitePreview: React.FC<LiveSitePreviewProps> = ({
       alert('🔒 Your live shareable link & Gift QR code will be delivered to your WhatsApp after payment confirmation!');
       return;
     }
-    const siteUrl = site.customDomain 
-      ? `https://${site.customDomain}` 
+    const siteUrl = typeof window !== 'undefined'
+      ? `${window.location.origin}/?site=${site.slug}`
       : `https://customsitesnepal.com/site/${site.slug}`;
     const text = encodeURIComponent(
       `Hey ${site.recipientName}! ❤️ I created a special custom website just for you: ${siteUrl}\nMade with love via Customsitesnepal!`

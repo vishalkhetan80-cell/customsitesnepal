@@ -41,6 +41,7 @@ import { SiteData, OccasionType, ThemeConfig, PhotoItem, TimelineEvent, MusicSou
 import { DEFAULT_THEMES } from '../data/defaultThemes';
 import { VueContainer } from '../vue/VueContainer';
 import { saveSiteToSupabase, saveSiteToLocal } from '../lib/supabase';
+import { DateInputDDMMYYYY } from './DateInputDDMMYYYY';
 
 interface BuilderStudioProps {
   site: SiteData;
@@ -227,8 +228,7 @@ export const BuilderStudio: React.FC<BuilderStudioProps> = ({
     const text = encodeURIComponent(
       `Hello! 🎉 Your special occasion website for ${site.recipientName || 'your loved one'} is ready for preview!\n\n` +
       `🔗 Direct Preview Link:\n${directPreviewUrl}\n\n` +
-      `Tap the link above to view your website with music, photos, envelope letter, and secret scratch card! ✨\n` +
-      `Once payment is confirmed, we will activate your custom domain (${site.customDomain || 'yourname.com'}) worldwide! 🚀`
+      `Tap the link above to view your website with music, photos, envelope letter, and secret scratch card! ✨`
     );
     window.open(`https://api.whatsapp.com/send?phone=9779866266021&text=${text}`, '_blank');
   };
@@ -247,7 +247,6 @@ export const BuilderStudio: React.FC<BuilderStudioProps> = ({
   // Open customer WhatsApp to send order to owner (+977 9866266021)
   const openCustomerWhatsApp = () => {
     const slugVal = site.slug || generateSlug(site.recipientName, site.occasion);
-    const domainVal = site.customDomain ? `\n• Desired Custom Domain: ${site.customDomain} (Locked until payment)` : '';
     const adminEditUrl = typeof window !== 'undefined'
       ? `${window.location.origin}/?edit=${slugVal}`
       : `https://customsitesnepal.com/?edit=${slugVal}`;
@@ -258,8 +257,8 @@ export const BuilderStudio: React.FC<BuilderStudioProps> = ({
       `• Recipient: ${site.recipientName || 'Special Person'}\n` +
       `• Occasion: ${site.occasion}\n` +
       `• Customer Phone: ${site.creatorPhone || '+977 98...'}\n` +
-      `• Request ID: ${slugVal}${domainVal}\n\n` +
-      `👉 Admin Edit Link:\n${adminEditUrl}\n\n` +
+      `• Order ID: ${slugVal}\n\n` +
+      `👉 Admin Review & Edit Link (Owner Password Protected):\n${adminEditUrl}\n\n` +
       `Please check my design, share your payment details (eSewa / Khalti), and send me my Live Link & Gift QR Code once confirmed!`
     );
     window.open(`https://api.whatsapp.com/send?phone=9779866266021&text=${text}`, '_blank');
@@ -290,11 +289,9 @@ export const BuilderStudio: React.FC<BuilderStudioProps> = ({
       ? `${window.location.origin}/?site=${site.slug}`
       : `https://customsitesnepal.com/?site=${site.slug}`;
 
-    const customDomainText = site.customDomain ? `\n🌐 Custom Domain: https://${site.customDomain.replace(/^https?:\/\//, '')}` : '';
-
     const text = encodeURIComponent(
       `Hello! 🎉 Your special occasion website for ${site.recipientName || 'your loved one'} has been polished, verified, and activated worldwide! 🚀\n\n` +
-      `🔗 Your Live Direct Link:\n${liveDirectUrl}${customDomainText}\n\n` +
+      `🔗 Your Live Direct Link:\n${liveDirectUrl}\n\n` +
       `🎁 Open the link above or scan your Gift QR code to experience the website with background music, polaroid photo memories, sealed love letter, and secret scratch card!\n\n` +
       `Thank you for choosing Customsitesnepal (+977 9866266021). Have an unforgettable celebration! ✨`
     );
@@ -558,9 +555,8 @@ export const BuilderStudio: React.FC<BuilderStudioProps> = ({
 
   const handleWhatsAppOrder = () => {
     const slugVal = site.slug || generateSlug(site.recipientName, site.occasion);
-    const domainVal = site.customDomain || generateDomain(site.recipientName, site.occasion);
     const text = encodeURIComponent(
-      `Hello Customsitesnepal! 🚀\nI created an occasion website:\nRecipient: ${site.recipientName || 'Special Person'}\nOccasion: ${site.occasion}\nSlug: ${slugVal}\nDesired Custom Domain: ${domainVal} (🔒 Reserved - Locked until payment)\nPlease send me the Direct Preview Link, QR Code, and payment details! My contact: ${site.creatorPhone || '+9779866266021'}`
+      `Hello Customsitesnepal! 🚀\nI created an occasion website:\nRecipient: ${site.recipientName || 'Special Person'}\nOccasion: ${site.occasion}\nSlug: ${slugVal}\nPlease send me the Direct Preview Link, QR Code, and payment details! My contact: ${site.creatorPhone || '+9779866266021'}`
     );
     window.open(`https://api.whatsapp.com/send?phone=9779866266021&text=${text}`, '_blank');
   };
@@ -1112,14 +1108,15 @@ export const BuilderStudio: React.FC<BuilderStudioProps> = ({
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
-                <label className="block text-xs font-semibold text-slate-300 mb-1.5">
-                  Occasion Target Date (For Countdown Timer)
+                <label className="block text-xs font-semibold text-slate-300 mb-1.5 flex items-center justify-between">
+                  <span>Occasion Target Date (For Countdown Timer)</span>
+                  <span className="text-[10px] text-rose-400 font-mono">Format: DD/MM/YYYY</span>
                 </label>
-                <input
-                  type="date"
+                <DateInputDDMMYYYY
                   value={site.eventDate || ''}
-                  onChange={(e) => updateField('eventDate', e.target.value)}
+                  onChange={(iso) => updateField('eventDate', iso)}
                   className="w-full px-4 py-2.5 rounded-xl bg-slate-950 border border-white/10 text-sm text-white focus:outline-none focus:border-rose-400"
+                  placeholder="DD/MM/YYYY (e.g. 12/01/2026)"
                 />
               </div>
 
@@ -1663,25 +1660,15 @@ export const BuilderStudio: React.FC<BuilderStudioProps> = ({
             {isAdminMode ? (
               /* --- ADMIN / OWNER WORKSPACE VIEW --- */
               <div className="space-y-6">
-                {/* Owner PIN Security Notice */}
+                {/* Owner Password Security Notice */}
                 <div className="flex flex-wrap items-center justify-between text-xs text-slate-300 bg-slate-900/80 px-4 py-2.5 rounded-2xl border border-rose-500/20 gap-2">
                   <div className="flex items-center gap-2">
-                    <ShieldCheck className="w-4 h-4 text-rose-400" />
-                    <span>Owner PIN Protection: <strong className="text-white">Active (Default: 9866)</strong></span>
+                    <ShieldCheck className="w-4 h-4 text-emerald-400" />
+                    <span>Owner Access Security: <strong className="text-white">Active (Password: www.gmail.com)</strong></span>
                   </div>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      const newPin = prompt('Set your new Custom Owner PIN (minimum 4 digits):', localStorage.getItem('csn_custom_pin') || '9866');
-                      if (newPin && newPin.trim().length >= 4) {
-                        localStorage.setItem('csn_custom_pin', newPin.trim());
-                        alert(`✅ New Owner PIN saved successfully: ${newPin.trim()}`);
-                      }
-                    }}
-                    className="text-xs text-rose-400 hover:text-rose-300 font-bold hover:underline cursor-pointer"
-                  >
-                    Change Secret PIN
-                  </button>
+                  <span className="text-[11px] text-emerald-400/80 font-mono">
+                    Owner Protected
+                  </span>
                 </div>
 
                 {/* Section 1: Direct Preview Link & QR Code (Admin Full Access) */}
