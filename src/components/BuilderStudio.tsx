@@ -1664,7 +1664,7 @@ export const BuilderStudio: React.FC<BuilderStudioProps> = ({
                 <div className="flex flex-wrap items-center justify-between text-xs text-slate-300 bg-slate-900/80 px-4 py-2.5 rounded-2xl border border-rose-500/20 gap-2">
                   <div className="flex items-center gap-2">
                     <ShieldCheck className="w-4 h-4 text-emerald-400" />
-                    <span>Owner Access Security: <strong className="text-white">Active (Password: www.gmail.com)</strong></span>
+                    <span>Owner Access Security: <strong className="text-white">Active (Password Protected)</strong></span>
                   </div>
                   <span className="text-[11px] text-emerald-400/80 font-mono">
                     Owner Protected

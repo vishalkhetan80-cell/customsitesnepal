@@ -111,7 +111,7 @@ export const AdminPinModal: React.FC<AdminPinModalProps> = ({
               <input
                 type={showPassword ? 'text' : 'password'}
                 autoFocus
-                placeholder="Enter password (www.gmail.com)"
+                placeholder="Enter secret owner password..."
                 value={password}
                 onChange={(e) => { setPassword(e.target.value); setError(null); }}
                 className="w-full pl-10 pr-4 py-3 rounded-xl bg-slate-950 border border-white/15 text-sm font-mono text-white focus:outline-none focus:border-rose-500 focus:ring-1 focus:ring-rose-500 transition-all placeholder:text-slate-600"
