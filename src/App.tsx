@@ -23,27 +23,27 @@ const createSiteFromSlug = (slug: string): SiteData => {
 
   if (clean.includes('birthday')) {
     occ = 'birthday';
-    name = parts.filter(p => p !== 'birthday' && p !== 'happy').map(p => p.charAt(0).toUpperCase() + p.slice(1)).join(' ') || 'Birthday Star';
+    name = parts.filter(p => p !== 'birthday' && p !== 'happy').map(p => p.charAt(0).toUpperCase() + p.slice(1)).join(' ') || 'Sagar Bhandari';
   } else if (clean.includes('anniversary')) {
     occ = 'anniversary';
-    name = parts.filter(p => p !== 'anniversary').map(p => p.charAt(0).toUpperCase() + p.slice(1)).join(' ') || 'Happy Couple';
+    name = parts.filter(p => p !== 'anniversary').map(p => p.charAt(0).toUpperCase() + p.slice(1)).join(' ') || 'Sagar Bhandari and Srijana Bhandari';
   } else if (clean.includes('valentine')) {
     occ = 'valentines';
-    name = parts.filter(p => p !== 'valentine' && p !== 'valentines' && p !== 'be' && p !== 'my').map(p => p.charAt(0).toUpperCase() + p.slice(1)).join(' ') || 'My Valentine';
+    name = parts.filter(p => p !== 'valentine' && p !== 'valentines' && p !== 'be' && p !== 'my').map(p => p.charAt(0).toUpperCase() + p.slice(1)).join(' ') || 'Sagar Bhandari';
   } else if (clean.includes('sorry')) {
     occ = 'sorry';
-    name = parts.filter(p => p !== 'sorry' && p !== 'im' && p !== 'truly').map(p => p.charAt(0).toUpperCase() + p.slice(1)).join(' ') || 'My Favorite Person';
+    name = parts.filter(p => p !== 'sorry' && p !== 'im' && p !== 'truly').map(p => p.charAt(0).toUpperCase() + p.slice(1)).join(' ') || 'Sagar Bhandari';
   } else if (clean.includes('proposal') || clean.includes('marry')) {
     occ = 'proposal';
-    name = parts.filter(p => p !== 'proposal' && p !== 'marry' && p !== 'me').map(p => p.charAt(0).toUpperCase() + p.slice(1)).join(' ') || 'My Love';
+    name = parts.filter(p => p !== 'proposal' && p !== 'marry' && p !== 'me').map(p => p.charAt(0).toUpperCase() + p.slice(1)).join(' ') || 'Sagar Bhandari';
   } else if (clean.includes('graduation')) {
     occ = 'graduation';
-    name = parts.filter(p => p !== 'graduation' && p !== 'graduate').map(p => p.charAt(0).toUpperCase() + p.slice(1)).join(' ') || 'Graduate';
+    name = parts.filter(p => p !== 'graduation' && p !== 'graduate').map(p => p.charAt(0).toUpperCase() + p.slice(1)).join(' ') || 'Sagar Bhandari';
   } else if (clean.includes('congratulations') || clean.includes('congrats')) {
     occ = 'congratulations';
-    name = parts.filter(p => p !== 'congratulations' && p !== 'congrats').map(p => p.charAt(0).toUpperCase() + p.slice(1)).join(' ') || 'Champion';
+    name = parts.filter(p => p !== 'congratulations' && p !== 'congrats').map(p => p.charAt(0).toUpperCase() + p.slice(1)).join(' ') || 'Sagar Bhandari';
   } else {
-    name = parts.map(p => p.charAt(0).toUpperCase() + p.slice(1)).join(' ') || 'Special One';
+    name = parts.map(p => p.charAt(0).toUpperCase() + p.slice(1)).join(' ') || 'Sagar Bhandari';
   }
 
   const matchingTheme = DEFAULT_THEMES.find(t => t.occasion === occ) || DEFAULT_THEMES[0];

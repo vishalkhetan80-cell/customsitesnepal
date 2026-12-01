@@ -566,14 +566,34 @@ export const BuilderStudio: React.FC<BuilderStudioProps> = ({
     updateField('timeline', milestones);
   };
 
-  // Quick preset template loader: synchronizes occasion, theme, slug, domain, messages & chapters!
+  // Default names: Sagar Bhandari and Srijana Bhandari for Wedding Anniversaries; Sagar Bhandari for Birthdays & all others
+  const DEFAULT_NAMES = new Set([
+    '',
+    'sagar bhandari',
+    'sagar bhandari and srijana bhandari',
+    'aarav sharma',
+    'priya & rohit',
+    'alisha (my angel)',
+    'anamika',
+    'anushka',
+    'kiran kc',
+    'shreya adhikari',
+    'my favorite person',
+    'special one',
+  ]);
+
+  // Quick preset template loader: synchronizes occasion, default recipient name, theme, slug, domain, messages & chapters!
   const loadOccasionTemplate = (occ: OccasionType) => {
     let headline = '';
     let subheadline = '';
     let letter = '';
     let secret = '';
 
-    const recName = site.recipientName.trim() || 'My Favorite Person';
+    const defaultRecName = occ === 'anniversary'
+      ? 'Sagar Bhandari and Srijana Bhandari'
+      : 'Sagar Bhandari';
+    const currentClean = (site.recipientName || '').trim().toLowerCase();
+    const recName = DEFAULT_NAMES.has(currentClean) ? defaultRecName : site.recipientName.trim();
     const updatedSlug = generateSlug(recName, occ, occ === 'others' ? site.customOccasionName : undefined);
     const updatedDomain = generateDomain(recName, occ, occ === 'others' ? site.customOccasionName : undefined);
 
@@ -585,7 +605,7 @@ export const BuilderStudio: React.FC<BuilderStudioProps> = ({
     } else if (occ === 'anniversary') {
       headline = `Happy Anniversary, ${recName} 💍✨`;
       subheadline = 'Celebrating every single moment and year spent holding your hand.';
-      letter = `My Beloved ${recName},\n\nLooking back on our journey, every single hardship was easier with you and every joy was doubled. Thank you for choosing me every single day. Here is to a lifetime of love and togetherness.`;
+      letter = `Dearest ${recName},\n\nLooking back on your beautiful journey together, every season has been filled with love, warmth, and endless memories. Wishing you both a lifetime of happiness and togetherness!`;
       secret = 'Pack your bags for a weekend getaway! 🧳✈️';
     } else if (occ === 'valentines') {
       headline = `Will You Be My Valentine, ${recName}? 🌹❤️`;
@@ -625,6 +645,7 @@ export const BuilderStudio: React.FC<BuilderStudioProps> = ({
     onUpdateSite({
       ...site,
       occasion: occ,
+      recipientName: recName,
       themeId: matchingTheme.id,
       themeConfig: matchingTheme,
       flyingHeartsActive: matchingTheme.effects.flyingHearts,
@@ -1201,7 +1222,7 @@ export const BuilderStudio: React.FC<BuilderStudioProps> = ({
                 </label>
                 <input
                   type="text"
-                  placeholder="e.g. Mummy and Papa, Aarav, Alisha..."
+                  placeholder="e.g. Sagar Bhandari or Sagar Bhandari and Srijana Bhandari"
                   value={site.recipientName}
                   onChange={(e) => handleRecipientNameChange(e.target.value)}
                   className="w-full px-4 py-2.5 rounded-xl bg-slate-950 border border-white/10 text-sm text-white focus:outline-none focus:border-rose-400 font-semibold"

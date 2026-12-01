@@ -161,7 +161,7 @@ export const HomeHero: React.FC<HomeHeroProps> = ({
                 Includes celebration balloons, interactive candle blowout wish, countdown timer, and birthday music!
               </p>
               <div className="mt-4 pt-3 border-t border-white/5 flex items-center justify-between text-xs">
-                <span className="font-mono text-emerald-400 text-[11px]">aaravturnstwentyone.com</span>
+                <span className="font-mono text-emerald-400 text-[11px]">{DEMO_SITES['birthday-aarav'].customDomain}</span>
                 <span className="text-amber-400 font-semibold group-hover:translate-x-1 transition-transform flex items-center gap-1">
                   View Site →
                 </span>
@@ -195,7 +195,7 @@ export const HomeHero: React.FC<HomeHeroProps> = ({
                 Features golden eternity aesthetic, Spotify acoustic slow music, memory timeline, and sealed vows letter!
               </p>
               <div className="mt-4 pt-3 border-t border-white/5 flex items-center justify-between text-xs">
-                <span className="font-mono text-emerald-400 text-[11px]">rohitandpriyaeternity.com</span>
+                <span className="font-mono text-emerald-400 text-[11px]">{DEMO_SITES['anniversary-rohit-priya'].customDomain}</span>
                 <span className="text-rose-400 font-semibold group-hover:translate-x-1 transition-transform flex items-center gap-1">
                   View Site →
                 </span>
@@ -273,10 +273,10 @@ export const HomeHero: React.FC<HomeHeroProps> = ({
             {/* 5. Proposal */}
             <div
               onClick={() => onSelectDemo('proposal-anushka')}
-              className="group cursor-pointer rounded-3xl bg-slate-900/90 border border-white/10 hover:border-sky-400/50 p-5 transition-all duration-300 hover:scale-[1.02] shadow-2xl relative overflow-hidden lg:col-span-2"
+              className="group cursor-pointer rounded-3xl bg-slate-900/90 border border-white/10 hover:border-sky-400/50 p-5 transition-all duration-300 hover:scale-[1.02] shadow-2xl relative overflow-hidden lg:col-span-2 flex"
             >
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 items-center">
-                <div className="h-44 rounded-2xl overflow-hidden relative bg-slate-800">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-5 items-stretch w-full">
+                <div className="h-52 sm:h-full sm:min-h-[240px] rounded-2xl overflow-hidden relative bg-slate-800">
                   <img
                     src={DEMO_SITES['proposal-anushka'].photos[0].url}
                     alt="Proposal Demo"
@@ -285,17 +285,21 @@ export const HomeHero: React.FC<HomeHeroProps> = ({
                   <div className="absolute top-3 left-3 px-2.5 py-1 rounded-full bg-sky-500 text-slate-950 text-[10px] font-extrabold uppercase tracking-wider shadow-lg">
                     💎 Proposal "Marry Me" Demo
                   </div>
+                  <div className="absolute bottom-3 right-3 px-2.5 py-1 rounded-lg bg-black/70 backdrop-blur-sm text-white text-[11px] font-mono flex items-center gap-1">
+                    <Eye className="w-3 h-3 text-sky-400" />
+                    <span>Interactive</span>
+                  </div>
                 </div>
 
-                <div className="space-y-2">
-                  <h3 className="text-xl font-bold text-white group-hover:text-sky-300 transition-colors">
+                <div className="flex flex-col justify-center space-y-3 py-1">
+                  <h3 className="text-xl sm:text-2xl font-bold text-white group-hover:text-sky-300 transition-colors">
                     {DEMO_SITES['proposal-anushka'].headline}
                   </h3>
-                  <p className="text-xs text-slate-400 leading-relaxed">
+                  <p className="text-xs sm:text-sm text-slate-400 leading-relaxed">
                     Interactive velvet jewelry box that opens to reveal the diamond ring, fireworks on "YES!", Ed Sheeran symphony music, and romantic photo memories.
                   </p>
-                  <div className="pt-2 flex items-center justify-between">
-                    <span className="font-mono text-emerald-400 text-xs">anushkasaysyes.com</span>
+                  <div className="pt-3 border-t border-white/5 flex items-center justify-between">
+                    <span className="font-mono text-emerald-400 text-xs">{DEMO_SITES['proposal-anushka'].customDomain}</span>
                     <span className="text-sky-400 font-semibold group-hover:translate-x-1 transition-transform text-xs flex items-center gap-1">
                       Experience Live Proposal →
                     </span>
