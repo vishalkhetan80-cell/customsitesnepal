@@ -1,6 +1,16 @@
 import { SiteData } from '../types';
 import { DEFAULT_THEMES } from './defaultThemes';
 
+// Helper to always provide a future YYYY-MM-DD date so countdown timers actively count DOWN
+const getFutureDateISO = (daysFromNow: number): string => {
+  const d = new Date();
+  d.setDate(d.getDate() + daysFromNow);
+  const year = d.getFullYear();
+  const month = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${year}-${month}-${day}`;
+};
+
 export const DEMO_SITES: Record<string, SiteData> = {
   'birthday-aarav': {
     id: 'demo-1',
@@ -13,7 +23,7 @@ export const DEMO_SITES: Record<string, SiteData> = {
     senderName: 'Your Besties & Family',
     headline: 'Happy 21st Birthday, Aarav! 🎂✨',
     subheadline: 'To another year of crazy adventures, endless laughter, and boundless success!',
-    eventDate: '2026-11-25',
+    eventDate: getFutureDateISO(15),
     letterHeading: 'A Special Message For You',
     mainLetter: 'Dearest Aarav,\n\nWatching you grow into the incredible, kind-hearted, and driven person you are today has been one of life\'s greatest joys. 21 is a huge milestone! May this year bring you closer to all your dreams, bring unforgettable trips, and fill every single day with energy and joy.\n\nCheers to the best memories we have made and the million more waiting ahead! Keep shining brightly!',
     secretMessage: 'PS: Check the car trunk tonight for your surprise gift! 🎁',
@@ -82,7 +92,7 @@ export const DEMO_SITES: Record<string, SiteData> = {
     senderName: 'Forever & Always',
     headline: '5 Years of Pure Magic & Love 💍',
     subheadline: 'Half a decade of holding hands, dreaming together, and building our world.',
-    eventDate: '2026-12-14',
+    eventDate: getFutureDateISO(21),
     letterHeading: 'My Vows to You, Five Years Later',
     mainLetter: 'My Beloved Priya,\n\nFive years ago today, I looked into your eyes and promised to love you in every season of life. Looking back today, loving you has been the easiest and most beautiful adventure of my existence.\n\nThank you for the warm cups of tea on chilly Kathmandu mornings, for dancing with me in the living room, and for believing in me even when I doubted myself. Here is to our forever.\n\nForever yours,\nRohit',
     secretMessage: 'Our flight tickets to Bali are booked for next month! ✈️🏝️',
@@ -151,7 +161,7 @@ export const DEMO_SITES: Record<string, SiteData> = {
     senderName: 'Samir',
     headline: 'Will You Be My Valentine, Always? 🌹❤️',
     subheadline: 'Every love story is beautiful, but ours is my absolute favorite.',
-    eventDate: '2026-02-14',
+    eventDate: getFutureDateISO(30),
     letterHeading: 'From My Heart to Yours',
     mainLetter: 'Dear Alisha,\n\nYou walked into my life and suddenly everything turned into vibrant color. You know how to make me smile on my hardest days, your laughter is my favorite song, and your warmth feels like home.\n\nOn this Valentine\'s Day and every single day that follows, I want to keep choosing you, spoiling you, and standing by your side.\n\nI love you unconditionally ❤️',
     secretMessage: 'Meet me at the rooftop garden at 7:00 PM tonight! 🌹',
@@ -208,7 +218,7 @@ export const DEMO_SITES: Record<string, SiteData> = {
     senderName: 'With all my heart, Bikash',
     headline: 'I Am Truly Sorry... Can We Start Fresh? 🌧️🕊️',
     subheadline: 'I hate seeing you hurt, especially when it was because of my words.',
-    eventDate: '2026-11-21',
+    eventDate: getFutureDateISO(7),
     letterHeading: 'A Sincere Apology From Bikash',
     mainLetter: 'Dear Anamika,\n\nI have been replaying what happened in my mind, and I realize how careless and insensitive I was. Seeing you upset broke my heart, and I take full responsibility for my actions.\n\nYou mean the world to me. Your happiness and peace are far more important to me than my ego or being right. I promise to listen better, be more patient, and treasure your feelings.\n\nPlease take all the time you need, but know that I am here waiting and hoping for your forgiveness.\n\nWith sincere remorse,\nBikash',
     secretMessage: 'I bought your favorite blueberry cheesecake from the bakery. Let me bring it over? 🍰🥺',
@@ -272,7 +282,7 @@ export const DEMO_SITES: Record<string, SiteData> = {
     senderName: 'Kabir',
     headline: 'Anushka, Will You Marry Me? 💎💍',
     subheadline: 'Underneath a million stars, I only have eyes for you.',
-    eventDate: '2026-12-31',
+    eventDate: getFutureDateISO(25),
     letterHeading: 'My Forever Question',
     mainLetter: 'My Sweet Anushka,\n\nFrom our first coffee in Thamel to climbing hills under the starlight, every moment with you feels like destiny. You have taught me what true partnership, unconditional kindness, and pure bliss feel like.\n\nI want to spend the rest of my days making you coffee in the morning, holding you tight in the cold, and cheering the loudest for all your victories.\n\nWill you do me the greatest honor in this world and be my wife?',
     secretMessage: 'Click the Ring Box below to open the sparkle! 💍✨',
@@ -334,7 +344,7 @@ export const DEMO_SITES: Record<string, SiteData> = {
     senderName: 'Proud Family & Friends',
     headline: 'Congratulations Graduate, Kiran! 🎓✨',
     subheadline: 'The tassel was worth the hassle! Cheers to all your dedication, brilliance, and success.',
-    eventDate: '2026-12-05',
+    eventDate: getFutureDateISO(12),
     letterHeading: 'To Our Inspiring Graduate',
     mainLetter: 'Dear Kiran,\n\nWatching you walk across that stage to receive your degree fills our hearts with boundless pride. From the early morning lectures and intense exam weeks to this glorious graduation milestone, your dedication has shone brightly.\n\nTake pride in how far you have come, and have faith in how far you can go. The world is yours to conquer!\n\nCaps off to you! 🎓🥂',
     secretMessage: 'Your graduation trip tickets are booked! Check your WhatsApp! ✈️🎁',
@@ -396,7 +406,7 @@ export const DEMO_SITES: Record<string, SiteData> = {
     senderName: 'Your Biggest Cheerleaders',
     headline: 'Huge Congratulations, Shreya! 🏆🎉',
     subheadline: 'Celebrating this monumental achievement and proud victory with all our hearts!',
-    eventDate: '2026-12-10',
+    eventDate: getFutureDateISO(18),
     letterHeading: 'A Salute to Your Victory',
     mainLetter: 'Dear Shreya,\n\nSuccess comes to those who dare to dream and refuse to give up. You worked tirelessly behind the scenes when nobody was watching, and today we celebrate your triumph!\n\nThis is just the beginning of many more milestones to come. Pop the champagne, celebrate yourself, and keep soaring higher!\n\nSo proud of you always! 🥂🏆',
     secretMessage: 'Dinner and drinks are on us tonight at 7:30 PM! 🍾✨',

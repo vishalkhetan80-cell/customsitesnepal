@@ -52,13 +52,25 @@ export const LiveSitePreview: React.FC<LiveSitePreviewProps> = ({
   const [copiedLink, setCopiedLink] = useState(false);
   const [selectedPhoto, setSelectedPhoto] = useState<string | null>(null);
 
-  // Time remaining or days count
+  // Countdown time remaining (strictly counts DOWN, never increases)
   const [timeLeft, setTimeLeft] = useState<{ days: number; hours: number; minutes: number; seconds: number }>({
     days: 0,
     hours: 0,
     minutes: 0,
     seconds: 0
   });
+  const [isEventReached, setIsEventReached] = useState(false);
+
+  // Parse YYYY-MM-DD in local time to prevent UTC timezone offset shifts
+  const parseLocalDate = (dateStr?: string): Date | null => {
+    if (!dateStr) return null;
+    const match = dateStr.match(/^(\d{4})-(\d{2})-(\d{2})/);
+    if (match) {
+      return new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3]), 0, 0, 0, 0);
+    }
+    const parsed = new Date(dateStr);
+    return isNaN(parsed.getTime()) ? null : parsed;
+  };
 
   useEffect(() => {
     // Initial celebration burst
@@ -74,31 +86,32 @@ export const LiveSitePreview: React.FC<LiveSitePreviewProps> = ({
   }, [site]);
 
   useEffect(() => {
-    if (!site.eventDate) return;
-    const target = new Date(site.eventDate).getTime();
+    const targetDate = parseLocalDate(site.eventDate);
+    if (!targetDate) return;
+    const target = targetDate.getTime();
 
-    const interval = setInterval(() => {
-      const now = new Date().getTime();
+    const updateCountdown = () => {
+      const now = Date.now();
       const diff = target - now;
 
       if (diff > 0) {
+        setIsEventReached(false);
         setTimeLeft({
           days: Math.floor(diff / (1000 * 60 * 60 * 24)),
           hours: Math.floor((diff / (1000 * 60 * 60)) % 24),
-          minutes: Math.floor((diff / 1000 / 60) % 60),
+          minutes: Math.floor((diff / (1000 * 60)) % 60),
           seconds: Math.floor((diff / 1000) % 60),
         });
       } else {
-        // Event has passed or is today
-        const pastDiff = Math.abs(diff);
-        setTimeLeft({
-          days: Math.floor(pastDiff / (1000 * 60 * 60 * 24)),
-          hours: Math.floor((pastDiff / (1000 * 60 * 60)) % 24),
-          minutes: Math.floor((pastDiff / 1000 / 60) % 60),
-          seconds: Math.floor((pastDiff / 1000) % 60),
-        });
+        // Never count up once the target date is reached — hold cleanly at 00:00:00:00
+        setIsEventReached(true);
+        setTimeLeft({ days: 0, hours: 0, minutes: 0, seconds: 0 });
       }
-    }, 1000);
+    };
+
+    // Run immediately on load so timer doesn't flash 00 first
+    updateCountdown();
+    const interval = setInterval(updateCountdown, 1000);
 
     return () => clearInterval(interval);
   }, [site.eventDate]);
@@ -274,7 +287,10 @@ export const LiveSitePreview: React.FC<LiveSitePreviewProps> = ({
           <div className="bg-white/5 border border-white/15 backdrop-blur-xl rounded-3xl p-6 sm:p-8 shadow-2xl text-center max-w-2xl mx-auto">
             <div className="flex items-center justify-center space-x-2 text-sm font-semibold text-rose-300 uppercase tracking-widest mb-4">
               <Clock className="w-5 h-5" />
-              <span>Occasion Date: {new Date(site.eventDate).toLocaleDateString(undefined, { month: 'long', day: 'numeric', year: 'numeric' })}</span>
+              <span>
+                {isEventReached ? 'Celebration Date: ' : 'Countdown to '}
+                {(parseLocalDate(site.eventDate) || new Date(site.eventDate)).toLocaleDateString(undefined, { month: 'long', day: 'numeric', year: 'numeric' })}
+              </span>
             </div>
 
             <div className="grid grid-cols-4 gap-3 sm:gap-5">
@@ -294,6 +310,12 @@ export const LiveSitePreview: React.FC<LiveSitePreviewProps> = ({
                 </div>
               ))}
             </div>
+
+            {isEventReached && (
+              <div className="mt-4 inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-rose-500/20 border border-rose-400/40 text-rose-200 text-xs sm:text-sm font-bold">
+                <span>🎉 The Special Day Has Arrived!</span>
+              </div>
+            )}
           </div>
         )}
 

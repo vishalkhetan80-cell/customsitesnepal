@@ -35,7 +35,9 @@ import {
   Copy,
   Share2,
   ShieldCheck,
-  X
+  X,
+  ChevronLeft,
+  ChevronRight
 } from 'lucide-react';
 import { SiteData, OccasionType, ThemeConfig, PhotoItem, TimelineEvent, MusicSourceType } from '../types';
 import { DEFAULT_THEMES } from '../data/defaultThemes';
@@ -146,12 +148,96 @@ export const BuilderStudio: React.FC<BuilderStudioProps> = ({
   onOpenDomainModal,
 }) => {
   const [activeTab, setActiveTab] = useState<'basics' | 'letter' | 'chapters' | 'photos' | 'music' | 'domain' | 'vueEngine'>('basics');
+  const [hoveredTheme, setHoveredTheme] = useState<ThemeConfig | null>(null);
+  const [mobilePreviewTheme, setMobilePreviewTheme] = useState<ThemeConfig | null>(null);
   const [newPhotoUrl, setNewPhotoUrl] = useState('');
   const [newPhotoCaption, setNewPhotoCaption] = useState('');
   const [isSavingCloud, setIsSavingCloud] = useState(false);
   const [saveCloudSuccess, setSaveCloudSuccess] = useState(false);
   const [isSubmittedModalOpen, setIsSubmittedModalOpen] = useState(false);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const wizardCardRef = useRef<HTMLDivElement | null>(null);
+
+  const WIZARD_STEPS = [
+    {
+      id: 'basics' as const,
+      stepNum: 1,
+      shortLabel: 'Titles & Date',
+      label: 'Recipient & Titles',
+      subtitle: 'Tell us who this surprise website is for, add a catchy headline, and set the occasion date.',
+      optional: false,
+      icon: FileText,
+    },
+    {
+      id: 'letter' as const,
+      stepNum: 2,
+      shortLabel: 'Message & Letter',
+      label: 'Message & Letter',
+      subtitle: 'Write your personal heartfelt letter, a hidden scratch-card note, and choose fun animations.',
+      optional: false,
+      icon: Heart,
+    },
+    {
+      id: 'chapters' as const,
+      stepNum: 3,
+      shortLabel: 'Milestones',
+      label: 'Chapter Milestones ⏳',
+      subtitle: 'Add memorable story moments to your timeline (pre-filled for you — edit or skip anytime!).',
+      optional: true,
+      icon: Clock,
+    },
+    {
+      id: 'photos' as const,
+      stepNum: 4,
+      shortLabel: 'Photo Gallery',
+      label: 'Photo Gallery 📸',
+      subtitle: 'Pick favorite photos from your mobile gallery, computer, or paste directly.',
+      optional: true,
+      icon: ImageIcon,
+    },
+    {
+      id: 'music' as const,
+      stepNum: 5,
+      shortLabel: 'Music',
+      label: 'Music & Audio 🎵',
+      subtitle: 'Choose a Spotify track, YouTube song, or built-in melody to play automatically.',
+      optional: true,
+      icon: Music,
+    },
+    {
+      id: 'vueEngine' as const,
+      stepNum: 6,
+      shortLabel: 'Colors & Effects',
+      label: 'Colors & Live Effects ✨',
+      subtitle: 'Fine-tune accent colors, floating hearts, and balloons in real time.',
+      optional: true,
+      icon: Sparkles,
+    },
+    {
+      id: 'domain' as const,
+      stepNum: 7,
+      shortLabel: isAdminMode ? 'Admin & QR' : 'Finish & Submit',
+      label: isAdminMode ? 'Admin: Domain & QR 📱' : 'Submit & Request QR 🚀',
+      subtitle: isAdminMode
+        ? 'Manage the direct preview link, download the Gift QR Code, and deliver to your customer.'
+        : 'Preview your finished website and submit on WhatsApp to receive your Live Link & Gift QR Code!',
+      optional: false,
+      icon: isAdminMode ? QrCode : Send,
+    },
+  ];
+
+  const currentStepIndex = Math.max(0, WIZARD_STEPS.findIndex((s) => s.id === activeTab));
+  const currentStep = WIZARD_STEPS[currentStepIndex] || WIZARD_STEPS[0];
+  const prevStep = currentStepIndex > 0 ? WIZARD_STEPS[currentStepIndex - 1] : null;
+  const nextStep = currentStepIndex < WIZARD_STEPS.length - 1 ? WIZARD_STEPS[currentStepIndex + 1] : null;
+  const progressPercent = Math.round(((currentStepIndex + 1) / WIZARD_STEPS.length) * 100);
+
+  const goToStep = (tabId: typeof activeTab) => {
+    setActiveTab(tabId);
+    setTimeout(() => {
+      wizardCardRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }, 40);
+  };
 
   // Chapter editing states
   const [newChapterDate, setNewChapterDate] = useState('');
@@ -649,17 +735,17 @@ export const BuilderStudio: React.FC<BuilderStudioProps> = ({
       )}
 
       {/* Studio Header Bar */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between pb-6 mb-8 border-b border-white/10 gap-4">
+      <div className="flex flex-col md:flex-row md:items-center justify-between pb-6 mb-6 border-b border-white/10 gap-4">
         <div>
           <div className="flex items-center space-x-2 text-rose-400 text-xs font-semibold uppercase tracking-wider mb-1">
             <Wand2 className="w-4 h-4" />
-            <span>Interactive Website Builder Studio</span>
+            <span>Easy Step-by-Step Website Builder</span>
           </div>
           <h2 className="text-2xl sm:text-3xl font-extrabold text-white">
-            Customise Your Occasion Website
+            Create Your Special Occasion Website
           </h2>
           <p className="text-xs sm:text-sm text-slate-400 mt-1">
-            Build zero-lag, premium custom websites for birthdays, anniversaries, apologies, and love in minutes.
+            Anyone can build a beautiful surprise website in 2 minutes — just follow the simple steps below!
           </p>
         </div>
 
@@ -684,10 +770,32 @@ export const BuilderStudio: React.FC<BuilderStudioProps> = ({
         </div>
       </div>
 
+      {/* Super Friendly 3-Step How-It-Works Strip */}
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 mb-7">
+        {[
+          { num: '1', title: 'Pick Occasion & Theme', desc: 'Auto-sets colors, layout & starter text' },
+          { num: '2', title: 'Fill Easy Steps (Next / Back)', desc: 'Customize names, message, photos & song' },
+          { num: '3', title: 'Preview & Submit', desc: 'See your live website & order on WhatsApp' },
+        ].map((guide) => (
+          <div
+            key={guide.num}
+            className="flex items-center gap-3 px-3.5 py-2.5 rounded-2xl bg-slate-900/60 border border-white/10"
+          >
+            <span className="w-7 h-7 rounded-full bg-rose-500/20 text-rose-300 border border-rose-500/30 flex items-center justify-center text-xs font-extrabold shrink-0">
+              {guide.num}
+            </span>
+            <div className="min-w-0">
+              <p className="text-xs font-bold text-white leading-tight">{guide.title}</p>
+              <p className="text-[11px] text-slate-400 truncate">{guide.desc}</p>
+            </div>
+          </div>
+        ))}
+      </div>
+
       {/* Occasion Quick Presets Bar: Displayed in 2 Columns with Full Words (No Truncation) */}
-      <div className="mb-8">
+      <div className="mb-7">
         <label className="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-3">
-          1. Select Occasion Presets (Auto-Configures Theme, Story, Slug & Domain)
+          1. Select Occasion (Auto-Configures Theme & Starter Story)
         </label>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-3.5">
           {[
@@ -784,15 +892,16 @@ export const BuilderStudio: React.FC<BuilderStudioProps> = ({
         </div>
       )}
 
-      {/* Theme Cards Shelf - Visual Theme Previews with Actual Cover Samples & Aesthetics */}
+      {/* Minimal Heading-Only Theme Picker: Hover on Laptop / Tap on Mobile to Reveal Visual Preview */}
       <div className="mb-8">
-        <div className="flex items-center justify-between mb-3">
+        <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
           <div>
             <label className="text-xs font-semibold text-slate-400 uppercase tracking-wider block">
-              2. Choose Visual Theme & Aesthetic (Live Visual Previews)
+              2. Choose Theme Style
             </label>
             <p className="text-[11px] text-slate-500">
-              Each theme comes with custom color gradients, typography, and interactive particle animations
+              <span className="hidden md:inline">Move your mouse over any theme name to preview it • Click to apply</span>
+              <span className="md:hidden">Tap any theme name to preview & apply it</span>
             </p>
           </div>
           <span className="text-xs text-rose-400 hover:underline cursor-pointer flex items-center gap-1 shrink-0" onClick={onOpenPinterestModal}>
@@ -803,147 +912,286 @@ export const BuilderStudio: React.FC<BuilderStudioProps> = ({
 
         {/* Pinterest Theme Active Banner */}
         {site.themeId.startsWith('pinterest-') && (
-          <div className="mb-4 p-3.5 rounded-2xl bg-pink-500/15 border border-pink-500/40 flex flex-wrap items-center justify-between gap-2 text-xs animate-fadeIn">
+          <div className="mb-3 p-3 rounded-2xl bg-pink-500/15 border border-pink-500/40 flex flex-wrap items-center justify-between gap-2 text-xs animate-fadeIn">
             <div className="flex items-center gap-2">
               <Sparkles className="w-4 h-4 text-pink-400 shrink-0" />
               <span className="text-pink-100 font-semibold">
-                Pinterest Theme Active: "{site.themeConfig.name}" ({site.themeConfig.tagline})
+                Pinterest Theme Active: "{site.themeConfig.name}"
               </span>
             </div>
             <span className="font-mono text-[10px] text-pink-300 bg-pink-500/20 px-2.5 py-0.5 rounded-full border border-pink-500/30">
-              ✨ Applied to Site
+              ✨ Applied
             </span>
           </div>
         )}
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+        {/* Compact Heading-Only Theme Grid (Minimal Space) */}
+        <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
           {(!DEFAULT_THEMES.some(t => t.id === site.themeConfig.id)
             ? [site.themeConfig, ...DEFAULT_THEMES]
             : DEFAULT_THEMES
-          ).map((theme) => {
+          ).map((theme, idx) => {
             const isSelected = site.themeId === theme.id;
+            const isHovered = hoveredTheme?.id === theme.id;
+            const colPos = idx % 3;
+            const popoverAlignClass =
+              colPos === 0
+                ? 'left-0'
+                : colPos === 2
+                  ? 'right-0'
+                  : 'left-1/2 -translate-x-1/2';
+
             return (
               <div
                 key={theme.id}
-                onClick={() => handleSelectTheme(theme)}
-                className={`group rounded-2xl border cursor-pointer transition-all duration-200 overflow-hidden bg-slate-900/90 hover:scale-[1.02] shadow-xl relative ${
-                  isSelected
-                    ? 'border-rose-500 ring-2 ring-rose-500/40 shadow-rose-500/20'
-                    : 'border-white/10 hover:border-white/30'
-                }`}
+                className="relative"
+                onMouseEnter={() => setHoveredTheme(theme)}
+                onMouseLeave={() => setHoveredTheme((curr) => (curr?.id === theme.id ? null : curr))}
               >
-                {/* Visual Cover Banner Sample */}
-                <div className="h-32 w-full relative overflow-hidden bg-slate-950">
-                  <img
-                    src={theme.bannerImage}
-                    alt={theme.name}
-                    className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
-                  />
-                  <div className="absolute inset-0 bg-gradient-to-t from-slate-950 via-slate-950/40 to-transparent" />
-
-                  {/* Badges on cover */}
-                  <div className="absolute top-2.5 left-2.5 flex items-center gap-1.5">
-                    <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-black/70 backdrop-blur-md text-white border border-white/10">
-                      {theme.badge}
+                <button
+                  type="button"
+                  onClick={() => {
+                    handleSelectTheme(theme);
+                    setMobilePreviewTheme((curr) => (curr?.id === theme.id ? null : theme));
+                  }}
+                  className={`w-full px-3.5 py-2.5 rounded-xl border text-left flex items-center justify-between gap-2 transition-all cursor-pointer ${
+                    isSelected
+                      ? 'bg-rose-600/20 border-rose-500 text-white shadow-md shadow-rose-600/20 ring-1 ring-rose-500/40'
+                      : 'bg-slate-900/80 border-white/10 text-slate-200 hover:border-rose-400/50 hover:bg-slate-900 hover:text-white'
+                  }`}
+                >
+                  <div className="flex items-center gap-2 min-w-0">
+                    <span
+                      className="w-2.5 h-2.5 rounded-full shrink-0 border border-white/30"
+                      style={{ backgroundColor: theme.primaryColor }}
+                    />
+                    <span
+                      className={`text-xs sm:text-sm font-bold truncate ${
+                        theme.fontFamily === 'serif'
+                          ? 'font-serif'
+                          : theme.fontFamily === 'cursive'
+                            ? 'font-cursive text-sm sm:text-base'
+                            : theme.fontFamily === 'mono'
+                              ? 'font-mono'
+                              : 'font-sans'
+                      }`}
+                    >
+                      {theme.name}
                     </span>
                   </div>
 
                   {isSelected && (
-                    <div className="absolute top-2.5 right-2.5 flex items-center space-x-1 px-2 py-0.5 rounded-full bg-rose-600 text-white text-[10px] font-bold shadow-lg">
+                    <span className="shrink-0 w-5 h-5 rounded-full bg-rose-600 text-white flex items-center justify-center">
                       <Check className="w-3 h-3" />
-                      <span>Active</span>
-                    </div>
-                  )}
-
-                  {/* Mini Mockup Visual Preview of Typography & Ambient Gradient */}
-                  <div className="absolute bottom-2 left-3 right-3 flex items-end justify-between">
-                    <div>
-                      <p className={`text-sm font-bold text-white drop-shadow-md ${
-                        theme.fontFamily === 'serif' ? 'font-serif' :
-                        theme.fontFamily === 'cursive' ? 'font-cursive text-base' :
-                        theme.fontFamily === 'mono' ? 'font-mono' : 'font-sans'
-                      }`}>
-                        {theme.name}
-                      </p>
-                      <span className="text-[10px] text-slate-300 font-mono">Font: {theme.fontFamily}</span>
-                    </div>
-                    {/* Interactive effect badges */}
-                    <div className="flex space-x-1">
-                      {theme.effects.flyingHearts && <span title="Flying Hearts" className="text-xs">💖</span>}
-                      {theme.effects.flyingBalloons && <span title="Flying Balloons" className="text-xs">🎈</span>}
-                      {theme.effects.ringBox && <span title="Velvet Ring Box" className="text-xs">💍</span>}
-                      {theme.effects.candleBlowout && <span title="Blowout Candle" className="text-xs">🎂</span>}
-                    </div>
-                  </div>
-                </div>
-
-                {/* Card Content & Color Palette */}
-                <div className="p-3.5 space-y-2">
-                  <p className="text-[11px] text-slate-400 line-clamp-2 leading-relaxed">
-                    {theme.tagline}
-                  </p>
-
-                  <div className="flex items-center justify-between pt-2 border-t border-white/5 text-xs">
-                    <div className="flex items-center space-x-1.5">
-                      <span className="w-4 h-4 rounded-full border border-white/20 shadow-sm" style={{ backgroundColor: theme.primaryColor }} />
-                      <span className="w-4 h-4 rounded-full border border-white/20 shadow-sm" style={{ backgroundColor: theme.secondaryColor }} />
-                      <span className="w-4 h-4 rounded-full border border-white/20 shadow-sm" style={{ backgroundColor: theme.accentColor }} />
-                      <span className="text-[10px] text-slate-400 font-mono ml-1">{theme.primaryColor}</span>
-                    </div>
-
-                    <span className={`text-[10px] font-semibold ${isSelected ? 'text-rose-400' : 'text-slate-500 group-hover:text-slate-300'}`}>
-                      {isSelected ? '✓ Selected' : 'Click to Apply'}
                     </span>
+                  )}
+                </button>
+
+                {/* Desktop / Laptop Floating Theme Preview on Hover */}
+                {isHovered && (
+                  <div
+                    className={`hidden md:block absolute ${popoverAlignClass} bottom-full mb-2.5 z-40 w-72 rounded-2xl border border-rose-500/40 bg-slate-950/95 backdrop-blur-xl shadow-2xl shadow-black/80 overflow-hidden pointer-events-none animate-fadeIn`}
+                  >
+                    <div className={`h-32 w-full relative overflow-hidden bg-gradient-to-br ${theme.bgColor}`}>
+                      <img
+                        src={theme.bannerImage}
+                        alt={theme.name}
+                        onError={(e) => { (e.currentTarget as HTMLImageElement).style.display = 'none'; }}
+                        className="w-full h-full object-cover"
+                      />
+                      <div className="absolute inset-0 bg-gradient-to-t from-slate-950 via-slate-950/35 to-transparent" />
+
+                      <span className="absolute top-2.5 left-2.5 text-[10px] font-bold px-2 py-0.5 rounded-full bg-black/75 text-white border border-white/15">
+                        {theme.badge}
+                      </span>
+
+                      {isSelected && (
+                        <span className="absolute top-2.5 right-2.5 flex items-center gap-1 px-2 py-0.5 rounded-full bg-rose-600 text-white text-[10px] font-bold">
+                          <Check className="w-2.5 h-2.5" />
+                          Active
+                        </span>
+                      )}
+
+                      <div className="absolute bottom-2 left-3 right-3 flex items-end justify-between">
+                        <div>
+                          <p
+                            className={`text-sm font-bold text-white drop-shadow ${
+                              theme.fontFamily === 'serif'
+                                ? 'font-serif'
+                                : theme.fontFamily === 'cursive'
+                                  ? 'font-cursive text-base'
+                                  : theme.fontFamily === 'mono'
+                                    ? 'font-mono'
+                                    : 'font-sans'
+                            }`}
+                          >
+                            {theme.name}
+                          </p>
+                          <span className="text-[10px] text-slate-300 font-mono">Font: {theme.fontFamily}</span>
+                        </div>
+                        <div className="flex space-x-1 text-xs">
+                          {theme.effects.flyingHearts && <span>💖</span>}
+                          {theme.effects.flyingBalloons && <span>🎈</span>}
+                          {theme.effects.ringBox && <span>💍</span>}
+                          {theme.effects.candleBlowout && <span>🎂</span>}
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="p-3 space-y-2">
+                      <p className="text-[11px] text-slate-300 leading-relaxed">{theme.tagline}</p>
+                      <div className="flex items-center justify-between pt-1.5 border-t border-white/10">
+                        <div className="flex items-center gap-1.5">
+                          <span className="w-3.5 h-3.5 rounded-full border border-white/25" style={{ backgroundColor: theme.primaryColor }} />
+                          <span className="w-3.5 h-3.5 rounded-full border border-white/25" style={{ backgroundColor: theme.secondaryColor }} />
+                          <span className="w-3.5 h-3.5 rounded-full border border-white/25" style={{ backgroundColor: theme.accentColor }} />
+                        </div>
+                        <span className="text-[10px] font-semibold text-rose-400">
+                          {isSelected ? '✓ Currently Active' : 'Click to Apply'}
+                        </span>
+                      </div>
+                    </div>
                   </div>
-                </div>
+                )}
               </div>
             );
           })}
         </div>
+
+        {/* Mobile Tap Theme Preview Card (Only appears when a mobile user taps a theme heading) */}
+        {mobilePreviewTheme && (
+          <div className="md:hidden mt-3 rounded-2xl border border-rose-500/40 bg-slate-900/95 overflow-hidden shadow-2xl animate-fadeIn">
+            <div className={`h-32 w-full relative overflow-hidden bg-gradient-to-br ${mobilePreviewTheme.bgColor}`}>
+              <img
+                src={mobilePreviewTheme.bannerImage}
+                alt={mobilePreviewTheme.name}
+                onError={(e) => { (e.currentTarget as HTMLImageElement).style.display = 'none'; }}
+                className="w-full h-full object-cover"
+              />
+              <div className="absolute inset-0 bg-gradient-to-t from-slate-950 via-slate-950/35 to-transparent" />
+
+              <span className="absolute top-2.5 left-2.5 text-[10px] font-bold px-2 py-0.5 rounded-full bg-black/75 text-white border border-white/15">
+                {mobilePreviewTheme.badge}
+              </span>
+
+              <button
+                type="button"
+                onClick={() => setMobilePreviewTheme(null)}
+                className="absolute top-2 right-2 p-1.5 rounded-full bg-black/70 text-white hover:bg-black cursor-pointer"
+                title="Close preview"
+              >
+                <X className="w-3.5 h-3.5" />
+              </button>
+
+              <div className="absolute bottom-2 left-3 right-3 flex items-end justify-between">
+                <div>
+                  <p className="text-sm font-bold text-white drop-shadow">{mobilePreviewTheme.name}</p>
+                  <span className="text-[10px] text-slate-300 font-mono">Font: {mobilePreviewTheme.fontFamily}</span>
+                </div>
+                <div className="flex space-x-1 text-xs">
+                  {mobilePreviewTheme.effects.flyingHearts && <span>💖</span>}
+                  {mobilePreviewTheme.effects.flyingBalloons && <span>🎈</span>}
+                  {mobilePreviewTheme.effects.ringBox && <span>💍</span>}
+                  {mobilePreviewTheme.effects.candleBlowout && <span>🎂</span>}
+                </div>
+              </div>
+            </div>
+
+            <div className="p-3.5 flex items-center justify-between gap-3">
+              <div className="space-y-1.5 min-w-0">
+                <p className="text-xs text-slate-300 leading-snug">{mobilePreviewTheme.tagline}</p>
+                <div className="flex items-center gap-1.5">
+                  <span className="w-3.5 h-3.5 rounded-full border border-white/25" style={{ backgroundColor: mobilePreviewTheme.primaryColor }} />
+                  <span className="w-3.5 h-3.5 rounded-full border border-white/25" style={{ backgroundColor: mobilePreviewTheme.secondaryColor }} />
+                  <span className="w-3.5 h-3.5 rounded-full border border-white/25" style={{ backgroundColor: mobilePreviewTheme.accentColor }} />
+                  <span className="text-[10px] text-emerald-400 font-bold ml-1">✓ Theme Applied</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
       </div>
 
-      {/* Tab Navigation for Detailed Customization */}
-      <div className="bg-slate-900/90 border border-white/10 rounded-3xl p-6 sm:p-8 shadow-2xl backdrop-blur-xl">
-        <div className="flex items-center space-x-2 overflow-x-auto pb-4 mb-6 border-b border-white/10 scrollbar-none">
-          {[
-            { id: 'basics', label: 'Recipient & Titles', icon: FileText },
-            { id: 'letter', label: 'Message & Letter', icon: Heart },
-            { id: 'chapters', label: 'Chapter Milestones ⏳', icon: Clock },
-            { id: 'photos', label: 'Photo Gallery 📸', icon: ImageIcon },
-            { id: 'music', label: 'Music & Audio', icon: Music },
-            { id: 'vueEngine', label: 'Vue 3 Live Engine', icon: Sparkles },
-            { id: 'domain', label: isAdminMode ? 'Admin: Domain & QR 📱' : 'Submit & Request QR 🚀', icon: isAdminMode ? QrCode : Send },
-          ].map((tab) => {
-            const Icon = tab.icon;
-            const active = activeTab === tab.id;
-            return (
-              <button
-                key={tab.id}
-                onClick={() => setActiveTab(tab.id as any)}
-                className={`flex items-center space-x-2 px-4 py-2.5 rounded-xl text-xs font-semibold whitespace-nowrap transition-all ${
-                  active
-                    ? 'bg-rose-600 text-white shadow-md shadow-rose-600/30'
-                    : 'bg-white/5 text-slate-400 hover:text-white hover:bg-white/10'
-                }`}
-              >
-                <Icon className="w-4 h-4" />
-                <span>{tab.label}</span>
-              </button>
-            );
-          })}
+      {/* Step-by-Step Guided Customization Wizard */}
+      <div
+        ref={wizardCardRef}
+        className="scroll-mt-24 bg-slate-900/90 border border-white/10 rounded-3xl p-5 sm:p-8 shadow-2xl backdrop-blur-xl"
+      >
+        {/* Wizard Progress Bar & Step Counter */}
+        <div className="mb-6 pb-5 border-b border-white/10 space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2.5">
+              <span className="px-3 py-1 rounded-full bg-rose-600/20 border border-rose-500/40 text-rose-300 text-xs font-extrabold">
+                Step {currentStep.stepNum} of {WIZARD_STEPS.length}
+              </span>
+              {currentStep.optional ? (
+                <span className="px-2.5 py-0.5 rounded-full bg-slate-800 border border-white/10 text-slate-300 text-[11px] font-medium">
+                  Optional — can skip anytime
+                </span>
+              ) : (
+                <span className="px-2.5 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 text-[11px] font-semibold">
+                  Quick Essential
+                </span>
+              )}
+            </div>
+            <span className="text-xs font-mono font-bold text-slate-400">
+              {progressPercent}% Complete
+            </span>
+          </div>
 
-          {/* Live Preview Button Added Directly After Custom Domain */}
-          <button
-            onClick={onPreview}
-            className="flex items-center space-x-2 px-4 py-2.5 rounded-xl text-xs font-bold whitespace-nowrap bg-gradient-to-r from-rose-500 to-pink-600 hover:from-rose-600 hover:to-pink-700 text-white shadow-md shadow-rose-500/25 transition-all transform hover:scale-105 active:scale-95 ml-2 cursor-pointer"
-            title="Launch Full Live Preview"
-          >
-            <Eye className="w-4 h-4" />
-            <span>Live Preview 👁️</span>
-          </button>
+          {/* Smooth Progress Fill Bar */}
+          <div className="w-full h-2 rounded-full bg-slate-800 overflow-hidden">
+            <div
+              className="h-full rounded-full bg-gradient-to-r from-rose-500 via-pink-500 to-amber-400 transition-all duration-300"
+              style={{ width: `${progressPercent}%` }}
+            />
+          </div>
+
+          {/* Clickable Numbered Stepper Pills */}
+          <div className="flex items-center gap-1.5 overflow-x-auto pb-1 scrollbar-none">
+            {WIZARD_STEPS.map((step, idx) => {
+              const isActive = step.id === activeTab;
+              const isCompleted = idx < currentStepIndex;
+              return (
+                <button
+                  key={step.id}
+                  type="button"
+                  onClick={() => goToStep(step.id)}
+                  className={`flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold whitespace-nowrap transition-all cursor-pointer ${
+                    isActive
+                      ? 'bg-rose-600 text-white shadow-md shadow-rose-600/30'
+                      : isCompleted
+                        ? 'bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 hover:bg-emerald-500/25'
+                        : 'bg-white/5 text-slate-400 hover:text-white hover:bg-white/10'
+                  }`}
+                >
+                  <span
+                    className={`w-5 h-5 rounded-full text-[10px] font-extrabold flex items-center justify-center shrink-0 ${
+                      isActive
+                        ? 'bg-white/20 text-white'
+                        : isCompleted
+                          ? 'bg-emerald-500 text-slate-950'
+                          : 'bg-white/10 text-slate-300'
+                    }`}
+                  >
+                    {isCompleted ? <Check className="w-3 h-3" /> : step.stepNum}
+                  </span>
+                  <span>{step.shortLabel}</span>
+                </button>
+              );
+            })}
+          </div>
+
+          {/* Active Step Heading & Friendly Instruction */}
+          <div className="pt-1">
+            <h3 className="text-lg sm:text-xl font-extrabold text-white flex items-center gap-2">
+              <span>{currentStep.label}</span>
+            </h3>
+            <p className="text-xs sm:text-sm text-slate-400 mt-0.5">{currentStep.subtitle}</p>
+          </div>
         </div>
 
-        {/* Tab 1: Basics - Recipient, Titles, AND Live Auto-Generated Slug/Domain */}
+        {/* Step 1: Basics - Recipient, Titles & Occasion Date */}
         {activeTab === 'basics' && (
           <div className="space-y-5 animate-fadeIn">
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -958,9 +1206,6 @@ export const BuilderStudio: React.FC<BuilderStudioProps> = ({
                   onChange={(e) => handleRecipientNameChange(e.target.value)}
                   className="w-full px-4 py-2.5 rounded-xl bg-slate-950 border border-white/10 text-sm text-white focus:outline-none focus:border-rose-400 font-semibold"
                 />
-                <p className="text-[11px] text-emerald-400 mt-1">
-                  ✨ Auto-syncs your website slug & domain as you type!
-                </p>
               </div>
 
               <div>
@@ -974,109 +1219,6 @@ export const BuilderStudio: React.FC<BuilderStudioProps> = ({
                   onChange={(e) => updateField('senderName', e.target.value)}
                   className="w-full px-4 py-2.5 rounded-xl bg-slate-950 border border-white/10 text-sm text-white focus:outline-none focus:border-rose-400"
                 />
-              </div>
-            </div>
-
-            {/* Live Website Slug & Custom Domain Showcase in Tab 1 */}
-            <div className="p-4 rounded-2xl bg-black/40 border border-emerald-500/20 space-y-3">
-              <div className="flex items-center justify-between">
-                <span className="text-xs font-bold text-white flex items-center gap-1.5">
-                  <Globe className="w-3.5 h-3.5 text-emerald-400" />
-                  Your Website Addresses (Live Synced)
-                </span>
-                <span className={`text-[10px] font-mono px-2 py-0.5 rounded-full border ${
-                  isAdminMode 
-                    ? 'text-emerald-400 bg-emerald-500/10 border-emerald-500/20' 
-                    : 'text-amber-400 bg-amber-500/10 border-amber-500/20'
-                }`}>
-                  {isAdminMode ? 'Ready to Share' : '🔒 Protected'}
-                </span>
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
-                <div>
-                  <label className="block text-slate-400 mb-1">Instant Web Link (Slug):</label>
-                  <div className="flex items-center bg-slate-950 px-3 py-2 rounded-xl border border-white/10 font-mono">
-                    <span className="text-slate-500 text-[11px] select-none">customsitesnepal.com/site/</span>
-                    {isAdminMode ? (
-                      <input
-                        type="text"
-                        value={site.slug}
-                        onChange={(e) => updateField('slug', e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, '-'))}
-                        className="flex-1 bg-transparent text-emerald-400 font-bold focus:outline-none text-xs ml-0.5"
-                      />
-                    ) : (
-                      <div className="flex items-center justify-between flex-1 ml-0.5">
-                        <span className="text-slate-400 font-bold text-xs tracking-widest font-mono">-----</span>
-                        <span className="text-[10px] text-amber-400 flex items-center gap-1 font-sans">
-                          <Lock className="w-3 h-3" />
-                          <span>Locked until payment</span>
-                        </span>
-                      </div>
-                    )}
-                  </div>
-                </div>
-
-                <div>
-                  <label className="block text-slate-400 mb-1">Custom Customer Domain (Locked until payment):</label>
-                  <div className="flex items-center bg-slate-950 px-3 py-2 rounded-xl border border-white/10 font-mono">
-                    <span className="text-slate-500 text-[11px] select-none">https://</span>
-                    {isAdminMode ? (
-                      <input
-                        type="text"
-                        placeholder="e.g. mummyandpapaanniversary.com"
-                        value={site.customDomain || ''}
-                        onChange={(e) => updateField('customDomain', e.target.value.toLowerCase())}
-                        className="flex-1 bg-transparent text-indigo-300 font-bold focus:outline-none text-xs ml-0.5"
-                      />
-                    ) : (
-                      <div className="flex items-center justify-between flex-1 ml-0.5">
-                        <span className="text-slate-400 font-bold text-xs tracking-widest font-mono">-----</span>
-                        <span className="text-[10px] text-amber-400 flex items-center gap-1 font-sans">
-                          <Lock className="w-3 h-3" />
-                          <span>Locked</span>
-                        </span>
-                      </div>
-                    )}
-                  </div>
-                </div>
-              </div>
-
-              {/* Quick Direct Preview & QR Access */}
-              <div className="pt-2 border-t border-white/10 flex flex-wrap items-center justify-between gap-2 text-xs">
-                {isAdminMode ? (
-                  <>
-                    <span className="text-slate-300 font-mono text-[11px] truncate max-w-sm">
-                      Direct Link: <strong className="text-emerald-400">{directPreviewUrl}</strong>
-                    </span>
-                    <div className="flex items-center gap-2">
-                      <button
-                        onClick={handleCopyDirectLink}
-                        className="px-2.5 py-1 rounded-lg bg-emerald-600/30 hover:bg-emerald-600/50 text-emerald-200 border border-emerald-500/40 text-[11px] font-bold flex items-center gap-1 cursor-pointer"
-                      >
-                        {copiedDirectLink ? <Check className="w-3 h-3 text-emerald-400" /> : <Copy className="w-3 h-3" />}
-                        <span>{copiedDirectLink ? 'Copied!' : 'Copy Direct Link'}</span>
-                      </button>
-                      <button
-                        onClick={() => setActiveTab('domain')}
-                        className="px-2.5 py-1 rounded-lg bg-white/10 hover:bg-white/20 text-slate-300 hover:text-white text-[11px] font-semibold flex items-center gap-1 cursor-pointer"
-                      >
-                        <QrCode className="w-3 h-3 text-indigo-400" />
-                        <span>View QR Code →</span>
-                      </button>
-                    </div>
-                  </>
-                ) : (
-                  <>
-                    <span className="text-slate-400 font-mono text-[11px] truncate max-w-sm">
-                      Website Slug: <strong className="text-slate-400 font-mono tracking-widest">-----</strong>
-                    </span>
-                    <span className="text-amber-400 text-[11px] font-semibold flex items-center gap-1">
-                      <Lock className="w-3.5 h-3.5" />
-                      <span>Gift QR Code & Live Link delivered after payment confirmation</span>
-                    </span>
-                  </>
-                )}
               </div>
             </div>
 
@@ -1687,6 +1829,22 @@ export const BuilderStudio: React.FC<BuilderStudioProps> = ({
                     This is your customer's live preview link and printable QR code. After confirming payment, you can download the PNG or send it directly to your customer on WhatsApp.
                   </p>
 
+                  {/* Admin Editable Website Slug */}
+                  <div>
+                    <label className="block text-[11px] font-semibold text-slate-400 mb-1">
+                      Website Slug (Editable by Owner):
+                    </label>
+                    <div className="flex items-center bg-slate-900 px-3 py-2 rounded-xl border border-white/10 font-mono text-xs">
+                      <span className="text-slate-500 select-none">?site=</span>
+                      <input
+                        type="text"
+                        value={site.slug}
+                        onChange={(e) => updateField('slug', e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, '-'))}
+                        className="flex-1 bg-transparent text-emerald-400 font-bold focus:outline-none ml-0.5"
+                      />
+                    </div>
+                  </div>
+
                   {/* Direct Preview Link Field */}
                   <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 bg-slate-900 p-2.5 rounded-xl border border-white/10 font-mono text-xs sm:text-sm">
                     <span className="text-emerald-400 font-bold truncate flex-1 px-2 select-all">
@@ -1914,7 +2072,7 @@ export const BuilderStudio: React.FC<BuilderStudioProps> = ({
                   Phone: <span className="font-bold text-emerald-400">+977 9866266021</span> • We create custom websites for special occasions
                 </p>
                 <p className="text-[11px] font-mono text-emerald-300/80 mt-1">
-                  Recipient: {site.recipientName || 'Special One'} • Slug: {site.slug} • Status: {site.status === 'published' ? 'Active' : 'Pending Review'}
+                  Recipient: {site.recipientName || 'Special One'} • Slug: {isAdminMode ? site.slug : '-----'} • Status: {site.status === 'published' ? 'Active' : 'Pending Review'}
                 </p>
               </div>
 
@@ -1955,6 +2113,57 @@ export const BuilderStudio: React.FC<BuilderStudioProps> = ({
             />
           </div>
         )}
+
+        {/* Step-by-Step Previous / Next Navigation Bar (Always visible at bottom of every step) */}
+        <div className="mt-8 pt-6 border-t border-white/10 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
+          {/* Previous Step Button */}
+          <button
+            type="button"
+            disabled={!prevStep}
+            onClick={() => prevStep && goToStep(prevStep.id)}
+            className={`px-5 py-3 rounded-2xl text-xs sm:text-sm font-bold flex items-center justify-center gap-2 transition-all ${
+              prevStep
+                ? 'bg-white/10 hover:bg-white/15 text-white border border-white/15 cursor-pointer'
+                : 'bg-white/5 text-slate-600 border border-white/5 cursor-not-allowed'
+            }`}
+          >
+            <ChevronLeft className="w-4 h-4" />
+            <span>{prevStep ? `Previous: ${prevStep.shortLabel}` : 'Previous'}</span>
+          </button>
+
+          {/* Center Quick Live Preview Button */}
+          <button
+            type="button"
+            onClick={handleLaunchPreview}
+            className="px-4 py-2.5 rounded-2xl bg-slate-950 hover:bg-slate-800 text-rose-300 border border-rose-500/30 text-xs font-bold flex items-center justify-center gap-1.5 transition-all cursor-pointer"
+            title="Preview how your website looks right now"
+          >
+            <Eye className="w-4 h-4" />
+            <span>Live Preview 👁️</span>
+          </button>
+
+          {/* Next Step Button (or Finish Indicator on Last Step) */}
+          {nextStep ? (
+            <button
+              type="button"
+              onClick={() => goToStep(nextStep.id)}
+              className="px-6 py-3 rounded-2xl bg-gradient-to-r from-rose-600 via-pink-600 to-rose-500 hover:from-rose-500 hover:to-pink-500 text-white text-xs sm:text-sm font-extrabold flex items-center justify-center gap-2 shadow-lg shadow-rose-600/30 transition-all transform hover:scale-[1.02] active:scale-[0.98] cursor-pointer"
+            >
+              <span>Next: {nextStep.shortLabel}</span>
+              <ChevronRight className="w-4 h-4" />
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={isAdminMode ? handleDeliverToCustomerOnWhatsApp : handleCustomerSubmitOrder}
+              disabled={isSavingCloud}
+              className="px-6 py-3 rounded-2xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white text-xs sm:text-sm font-extrabold flex items-center justify-center gap-2 shadow-lg shadow-emerald-600/30 transition-all cursor-pointer disabled:opacity-50"
+            >
+              <Send className="w-4 h-4" />
+              <span>{isAdminMode ? 'Deliver on WhatsApp' : 'Submit & Request QR 🚀'}</span>
+            </button>
+          )}
+        </div>
       </div>
 
       {/* Order Submitted Confirmation Modal (Customer View) */}
@@ -1980,7 +2189,7 @@ export const BuilderStudio: React.FC<BuilderStudioProps> = ({
             <div className="p-3.5 bg-black/50 rounded-2xl border border-white/10 text-xs text-left font-mono space-y-1.5">
               <div className="flex justify-between"><span className="text-slate-400">Recipient:</span> <strong className="text-white">{site.recipientName}</strong></div>
               <div className="flex justify-between"><span className="text-slate-400">Occasion:</span> <strong className="text-white capitalize">{site.occasion}</strong></div>
-              <div className="flex justify-between"><span className="text-slate-400">Order Slug:</span> <strong className="text-emerald-400">{site.slug}</strong></div>
+              <div className="flex justify-between"><span className="text-slate-400">Order Slug:</span> <strong className="text-emerald-400">{isAdminMode ? site.slug : '-----'}</strong></div>
               <div className="flex justify-between"><span className="text-slate-400">Status:</span> <strong className="text-amber-400">🔒 Awaiting Payment Confirmation</strong></div>
             </div>
 

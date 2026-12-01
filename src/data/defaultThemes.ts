@@ -146,7 +146,7 @@ export const DEFAULT_THEMES: ThemeConfig[] = [
     textColor: '#ffffff',
     cardBg: 'rgba(29, 78, 216, 0.1)',
     fontFamily: 'serif',
-    bannerImage: 'https://images.unsplash.com/photo-1523050854058-8df90110c9f1?auto=format&fit=crop&w=1200&q=80',
+    bannerImage: 'https://images.unsplash.com/photo-1541339907198-e08756dedf3f?auto=format&fit=crop&w=1200&q=80',
     badge: 'Graduation Special',
     effects: {
       flyingHearts: false,
