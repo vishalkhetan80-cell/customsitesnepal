@@ -48,8 +48,7 @@ export const AdminPinModal: React.FC<AdminPinModalProps> = ({
         setIsSuccess(false);
         setPassword('');
         onSuccess();
-        onClose();
-      }, 500);
+      }, 450);
     } else {
       setError('Incorrect Password. Access Denied. Only the authorized owner of Customsitesnepal can access and edit this website.');
       setPassword('');

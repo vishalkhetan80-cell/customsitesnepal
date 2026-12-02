@@ -181,31 +181,38 @@ export const App: React.FC = () => {
       setIsLoadingRoute(false);
     };
 
-    // 1. Instant check from localStorage
-    const localSite = getSiteFromLocal(route.slug);
-    if (localSite) {
-      applySite(localSite);
-      return;
-    }
-
-    // 2. Check DEMO_SITES by key or slug
+    // 1. Check DEMO_SITES by key or slug first for built-in demos
     const demoSite = Object.values(DEMO_SITES).find(s => s.slug === route.slug || s.customDomain === route.slug) || DEMO_SITES[route.slug];
-    if (demoSite) {
+    if (demoSite && route.mode !== 'edit') {
       applySite(demoSite);
       return;
     }
 
-    // 3. Fetch from Supabase
+    // 2. Always fetch the latest customer-submitted version from Supabase first (with localStorage fallback)
     fetchSiteFromSupabase(route.slug).then((site) => {
       if (site) {
         applySite(site);
-      } else {
-        // 4. Automatic Smart Fallback: generate and persist site so link NEVER fails!
-        const autoSite = createSiteFromSlug(route.slug);
-        applySite(autoSite);
+        return;
       }
+      const localSite = getSiteFromLocal(route.slug);
+      if (localSite) {
+        applySite(localSite);
+        return;
+      }
+      if (demoSite) {
+        applySite(demoSite);
+        return;
+      }
+      // Automatic Smart Fallback: generate and persist site so link NEVER fails
+      const autoSite = createSiteFromSlug(route.slug);
+      applySite(autoSite);
     }).catch((err) => {
       console.error('Route load error:', err);
+      const localSite = getSiteFromLocal(route.slug);
+      if (localSite) {
+        applySite(localSite);
+        return;
+      }
       const autoSite = createSiteFromSlug(route.slug);
       applySite(autoSite);
     });
@@ -382,12 +389,14 @@ export const App: React.FC = () => {
         isOpen={isAdminPinModalOpen}
         onClose={() => {
           setIsAdminPinModalOpen(false);
-          if (!isAdminMode) {
+          const isAuthed = isAdminMode || (typeof window !== 'undefined' && sessionStorage.getItem('csn_admin_session') === 'true');
+          if (!isAuthed) {
             setView('home');
             window.history.replaceState({}, '', '/');
           }
         }}
         onSuccess={() => {
+          setIsAdminPinModalOpen(false);
           setIsAdminMode(true);
           setView('builder');
           window.scrollTo({ top: 0, behavior: 'smooth' });

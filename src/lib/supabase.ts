@@ -111,16 +111,10 @@ export async function saveSiteToSupabase(site: SiteData, status?: 'published' | 
 }
 
 /**
- * Fetches a site by slug or custom domain from Supabase or localStorage.
+ * Fetches a site by slug or custom domain from Supabase first, falling back to localStorage.
  */
 export async function fetchSiteFromSupabase(slugOrDomain: string): Promise<SiteData | null> {
   const clean = slugOrDomain.trim().toLowerCase().replace(/^https?:\/\//, '').replace(/^\/site\//, '');
-
-  // 1. Instant check from localStorage
-  const localSite = getSiteFromLocal(clean);
-  if (localSite) {
-    return localSite;
-  }
 
   try {
     const { data, error } = await supabase
@@ -130,47 +124,49 @@ export async function fetchSiteFromSupabase(slugOrDomain: string): Promise<SiteD
       .limit(1)
       .maybeSingle();
 
-    if (error || !data) return null;
+    if (!error && data) {
+      const siteData: SiteData = {
+        id: data.id,
+        slug: data.slug,
+        customDomain: data.custom_domain,
+        occasion: data.occasion,
+        themeId: data.theme_id,
+        themeConfig: data.theme_config,
+        recipientName: data.recipient_name,
+        senderName: data.sender_name,
+        headline: data.headline,
+        subheadline: data.subheadline,
+        eventDate: data.event_date,
+        mainLetter: data.main_letter,
+        letterHeading: data.letter_heading,
+        secretMessage: data.secret_message,
+        flyingHeartsActive: data.flying_hearts_active,
+        flyingBalloonsActive: data.flying_balloons_active,
+        enableScratchCard: data.enable_scratch_card,
+        enableEnvelopeReveal: data.enable_envelope_reveal,
+        enableCountDown: data.enable_count_down,
+        photos: data.photos || [],
+        timeline: data.timeline || [],
+        musicType: data.music_type || 'preset',
+        musicUrl: data.music_url || '',
+        musicTitle: data.music_title || '',
+        musicArtist: data.music_artist || '',
+        autoPlayAudio: data.auto_play_audio ?? false,
+        creatorPhone: data.creator_phone || '+9779866266021',
+        status: (data.status as any) || 'published',
+        createdAt: data.created_at
+      };
 
-    const siteData: SiteData = {
-      id: data.id,
-      slug: data.slug,
-      customDomain: data.custom_domain,
-      occasion: data.occasion,
-      themeId: data.theme_id,
-      themeConfig: data.theme_config,
-      recipientName: data.recipient_name,
-      senderName: data.sender_name,
-      headline: data.headline,
-      subheadline: data.subheadline,
-      eventDate: data.event_date,
-      mainLetter: data.main_letter,
-      letterHeading: data.letter_heading,
-      secretMessage: data.secret_message,
-      flyingHeartsActive: data.flying_hearts_active,
-      flyingBalloonsActive: data.flying_balloons_active,
-      enableScratchCard: data.enable_scratch_card,
-      enableEnvelopeReveal: data.enable_envelope_reveal,
-      enableCountDown: data.enable_count_down,
-      photos: data.photos || [],
-      timeline: data.timeline || [],
-      musicType: data.music_type || 'preset',
-      musicUrl: data.music_url || '',
-      musicTitle: data.music_title || '',
-      musicArtist: data.music_artist || '',
-      autoPlayAudio: data.auto_play_audio ?? false,
-      creatorPhone: data.creator_phone || '+9779866266021',
-      status: (data.status as any) || 'published',
-      createdAt: data.created_at
-    };
-
-    // Save to local storage for instant future reads
-    saveSiteToLocal(siteData);
-    return siteData;
+      // Cache latest cloud copy in localStorage
+      saveSiteToLocal(siteData);
+      return siteData;
+    }
   } catch (err) {
     console.error('Error fetching site from Supabase:', err);
-    return null;
   }
+
+  // Fallback to localStorage if not found in Supabase or offline
+  return getSiteFromLocal(clean);
 }
 
 /**
